@@ -1,5 +1,5 @@
-# Ändert sich bei jeder Bedienung (letzter Lichtzustand)
-data/state.json
+# Eigene Einstellungen bleiben auf dem jeweiligen Gerät, Updates mit git pull lassen sie in Ruhe
+data/
 
 __pycache__/
 *.pyc

@@ -9,20 +9,22 @@ Läuft mit Python 3.9 oder neuer, ohne zusätzliche Pakete. Funktionsumfang: [SP
    In den Einstellungen des Imagers eintragen: Gerätename (hier `dmx`), Benutzer mit Passwort, WLAN
    und Zeitzone; SSH einschalten. Karte in den Pi, Strom an, ein paar Minuten warten.
 
-2. Projektordner auf den Pi kopieren. Am Rechner im Terminal, im Ordner, in dem `DMX Controller`
-   liegt (`benutzer` und `dmx` durch die Werte aus Schritt 1 ersetzen):
-
-   ```bash
-   scp -r "DMX Controller" benutzer@dmx.local:dmx
-   ```
-
-   Der Ordner `data/` kommt mit: was am Rechner schon eingerichtet ist, steht dann auch auf dem Pi.
-
-3. Auf dem Pi anmelden und installieren. Das Skript legt den Dienst `dmx-controller` und die
-   USB-Rechte an und fragt dafür ggf. nach dem Passwort:
+2. Vom Rechner aus auf dem Pi anmelden (`benutzer` und `dmx` durch die Werte aus Schritt 1
+   ersetzen):
 
    ```bash
    ssh benutzer@dmx.local
+   ```
+
+3. Auf dem Pi das Programm von GitHub holen und installieren. Das Skript legt den Dienst
+   `dmx-controller` und die USB-Rechte an und fragt dafür ggf. nach dem Passwort:
+
+   ```bash
+   sudo apt install -y git
+   ```
+
+   ```bash
+   git clone https://github.com/LOXZ/DMX-Mini-Raspi.git ~/dmx
    ```
 
    ```bash
@@ -31,6 +33,20 @@ Läuft mit Python 3.9 oder neuer, ohne zusätzliche Pakete. Funktionsumfang: [SP
 
 4. USB-DMX-Kabel einstecken und im Browser `http://dmx.local:8080` öffnen (Handy, Tablet oder PC im
    selben Netz). Ab jetzt startet der Controller bei jedem Einschalten des Pi von selbst.
+
+Der Pi startet mit den 15 Geräten aus der Tabelle unten und ein paar Beispielen. Wer am Rechner
+schon etwas eingerichtet hat (Stimmungen, Abläufe, Raum), kann das einmal hinüberkopieren. Am
+Rechner im Ordner `DMX Controller`:
+
+```bash
+scp data/show.json benutzer@dmx.local:dmx/data/
+```
+
+```bash
+ssh -t benutzer@dmx.local sudo systemctl restart dmx-controller
+```
+
+Das ersetzt die Einstellungen auf dem Pi.
 
 Wird `dmx.local` nicht gefunden (manche Android-Geräte), die IP-Adresse nehmen: `hostname -I` auf
 dem Pi zeigt sie, also z. B. `http://192.168.1.50:8080`.
@@ -43,18 +59,15 @@ sudo timedatectl set-timezone Europe/Berlin
 
 ### Aktualisieren
 
-Neue Programmdateien vom Rechner auf den Pi bringen, ohne die Einstellungen in `data/` auf dem Pi
-zu überschreiben (im Ordner `DMX Controller`):
+Änderungen am Programm zuerst am Rechner auf GitHub hochladen (`git push`). Dann holt der Pi den
+neuen Stand und startet neu (vom Rechner aus):
 
 ```bash
-scp -r dmx web fixtures run.py install.sh benutzer@dmx.local:dmx/
+ssh -t benutzer@dmx.local "git -C ~/dmx pull && sudo systemctl restart dmx-controller"
 ```
 
-```bash
-ssh -t benutzer@dmx.local sudo systemctl restart dmx-controller
-```
-
-Danach die Seite im Browser neu laden.
+Die Einstellungen im Ordner `data/` auf dem Pi bleiben dabei, wie sie sind. Danach die Seite im
+Browser neu laden.
 
 ## Geräte verkabeln und einstellen
 
@@ -139,7 +152,12 @@ umschaltende Kanäle) landen als „Sonstiges“ und lassen sich nur dort bedien
 
 ## Sicherung
 
-Alle eigenen Einstellungen liegen im Ordner `data/`. Diesen Ordner kopieren genügt.
+Alle eigenen Einstellungen liegen im Ordner `data/`. Er wird nicht auf GitHub hochgeladen. Zum
+Sichern diesen Ordner kopieren, z. B. vom Pi auf den Rechner:
+
+```bash
+scp -r benutzer@dmx.local:dmx/data dmx-sicherung
+```
 
 ## Wenn etwas nicht geht
 
