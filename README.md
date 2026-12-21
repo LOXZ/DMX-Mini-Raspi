@@ -199,3 +199,7 @@ python3 -m unittest discover -s tests
 | `dmx/server.py` | Webserver und API |
 | `fixtures/` | fest hinterlegte Geräteprofile |
 | `web/` | Weboberfläche, `web/stage3d.js` ist die 3D-Ansicht |
+
+## Lizenz
+
+Dieses Projekt steht unter der GNU General Public License, Version 3 (GPLv3). Den vollständigen Text findest du in [`LICENSE`](LICENSE).
