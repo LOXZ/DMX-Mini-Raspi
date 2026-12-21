@@ -1,2 +1,183 @@
-# DMX-Mini-Raspi
-Custiom DMX mini Controler for Raspberry Pi
+# DMX-Controller für den Raspberry Pi
+
+Steuert PARs, LED-Bars, Moving Heads und einen Hazer über ein USB-DMX-Kabel. Bedienung im Browser.
+Läuft mit Python 3.9 oder neuer, ohne zusätzliche Pakete. Funktionsumfang: [SPEZIFIKATION.md](SPEZIFIKATION.md).
+
+## Installation
+
+1. Pi vorbereiten: mit dem Raspberry Pi Imager „Raspberry Pi OS Lite“ auf die SD-Karte schreiben.
+   In den Einstellungen des Imagers eintragen: Gerätename (hier `dmx`), Benutzer mit Passwort, WLAN
+   und Zeitzone; SSH einschalten. Karte in den Pi, Strom an, ein paar Minuten warten.
+
+2. Projektordner auf den Pi kopieren. Am Rechner im Terminal, im Ordner, in dem `DMX Controller`
+   liegt (`benutzer` und `dmx` durch die Werte aus Schritt 1 ersetzen):
+
+   ```bash
+   scp -r "DMX Controller" benutzer@dmx.local:dmx
+   ```
+
+   Der Ordner `data/` kommt mit: was am Rechner schon eingerichtet ist, steht dann auch auf dem Pi.
+
+3. Auf dem Pi anmelden und installieren. Das Skript legt den Dienst `dmx-controller` und die
+   USB-Rechte an und fragt dafür ggf. nach dem Passwort:
+
+   ```bash
+   ssh benutzer@dmx.local
+   ```
+
+   ```bash
+   sh ~/dmx/install.sh
+   ```
+
+4. USB-DMX-Kabel einstecken und im Browser `http://dmx.local:8080` öffnen (Handy, Tablet oder PC im
+   selben Netz). Ab jetzt startet der Controller bei jedem Einschalten des Pi von selbst.
+
+Wird `dmx.local` nicht gefunden (manche Android-Geräte), die IP-Adresse nehmen: `hostname -I` auf
+dem Pi zeigt sie, also z. B. `http://192.168.1.50:8080`.
+
+Für die Zeitschaltuhr muss die Zeitzone stimmen:
+
+```bash
+sudo timedatectl set-timezone Europe/Berlin
+```
+
+### Aktualisieren
+
+Neue Programmdateien vom Rechner auf den Pi bringen, ohne die Einstellungen in `data/` auf dem Pi
+zu überschreiben (im Ordner `DMX Controller`):
+
+```bash
+scp -r dmx web fixtures run.py install.sh benutzer@dmx.local:dmx/
+```
+
+```bash
+ssh -t benutzer@dmx.local sudo systemctl restart dmx-controller
+```
+
+Danach die Seite im Browser neu laden.
+
+## Geräte verkabeln und einstellen
+
+Pi → USB-DMX-Kabel → Gerät 1 → Gerät 2 → … und am letzten Gerät ein DMX-Abschlusswiderstand.
+An jedem Gerät Modus und Startadresse so einstellen wie in der Weboberfläche unter **Einrichten**:
+
+| Gerät | Modus am Gerät | Startadressen | Einstellen |
+|---|---|---|---|
+| PAR 1–8 (ROOT PAR 6) | 9 Kanäle | 1, 11, 21, 31, 41, 51, 61, 71 | MODE → „DMX address“ bzw. „DMX Mode“, mit ENTER bestätigen |
+| Bar 1–4 (BARbara 16) | `24Ch` | 101, 131, 161, 191 | [MODE] bis `dxxx`; [SETUP] wählt den Modus |
+| MH 1–2 (SonicPulse 1208) | `19-CH` | 251, 271 | Menü DMX → `Address` bzw. `Channels` |
+| Hazer (AFH-600) | – (1 Kanal) | 301 | [FUNC] bis `Addr` |
+
+Empfehlung für die Moving Heads: im Gerätemenü `Settings → Dmx Fail` auf `Hold` oder `Off` stellen.
+
+## Bedienung
+
+Die Oberfläche hat fünf Bereiche, auf dem Handy als Leiste am unteren Rand. Das **?** oben rechts
+blendet die Kurzanleitung wieder ein.
+
+**Licht** – hier passiert fast alles:
+
+1. **Stimmungen** antippen: Das Licht blendet hinüber. Eine Stimmung merkt sich Farben,
+   Helligkeit, Positionen und laufende Farbeffekte und Bewegungen. „Jetzige Stimmung speichern“
+   legt eine neue Kachel an, „Bearbeiten“ benennt um, überschreibt oder löscht.
+2. **Was möchtest du einstellen?** Eine Gruppe wählen: Alle Lichter, PARs, LED-Bars,
+   Moving Heads oder Nebel. Unter „Nur einzelne Geräte einstellen“ geht es auch für einzelne Geräte.
+3. Für die gewählte Gruppe:
+   - **Helligkeit** mit Regler oder Aus/25 %/50 %/Voll.
+   - **Farbe** antippen. Weiß, Amber und UV gibt es auch einzeln.
+   - **Farbeffekt**: Regenbogen, Farbverlauf, Lauflicht oder Pulsieren, dazu Tempo, Verteilung
+     (alle gleich oder als Welle) und die Farben im Effekt. „Aus“ hält die Farben an.
+   - **Bewegung** (Moving Heads): Kreis, Acht, Schwenken, Nicken oder eigene Wegpunkte, mit Tempo,
+     Breite, Höhe, Versatz und „Gegenläufig“. **Position** richtet die Köpfe aus.
+   - **Profi: einzelne DMX-Kanäle** für alles, was es nur am Gerät gibt (Strobe, Makros).
+4. **Gedrückt halten**: Hell, Strobe, Dunkel und Nebel wirken nur, solange man den Knopf hält.
+
+**Raum** zeigt alles in 3D: Wände, Geräte, Lichtkegel und Lichtflecken, so wie der Controller
+gerade ausgibt, also auch laufende Effekte, Abläufe und Bewegungen. Nebel macht die Lichtkegel
+sichtbarer. Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen; „Von oben“ und „Schräg“
+springen zu fertigen Ansichten.
+
+- **Steuern**: Lichter im Bild antippen wählt sie aus, daneben (auf dem Handy darunter) erscheint
+  dasselbe Bedienfeld wie unter „Licht“. Für Moving Heads gibt es zusätzlich:
+  - **Zielen**: einschalten, dann auf Boden, Wand oder Decke tippen – die Köpfe leuchten genau dorthin.
+  - **Punkte setzen**: nacheinander Stellen im Raum antippen. „Bewegung starten“ fährt sie in
+    Schleife ab, „Als Programm speichern“ legt daraus ein Bewegungsprogramm unter „Abläufe“ an.
+- **Aufbauen**: Geräte antippen und ziehen. Genaue Werte für Platz, Höhe, Richtung, Neigung,
+  Lichtkegel und Montage (Moving Head stehend oder hängend) sowie die Raumgröße gibt es als Regler.
+  Geräte ohne eigenen Platz stehen zuerst an einem Vorschlag: PARs vorne oben, Bars hinten am
+  Boden, Moving Heads auf der Bühne.
+
+Damit das Zielen stimmt, Richtung und Montage der Moving Heads so einstellen, wie sie wirklich
+stehen, und unter **Einrichten** „Pan/Tilt umkehren“ passend setzen. Die 3D-Ansicht braucht einen
+Browser mit WebGL (alle aktuellen Handys und PCs).
+
+**Abläufe** zeigen Stimmungen nacheinander in Schleife („zeigen 20 s, überblenden 8 s“).
+Enthält eine Stimmung einen Effekt, läuft er in ihrem Schritt mit. Eigene Effekt- und
+Bewegungsprogramme mit fester Geräteauswahl gibt es unter „Für Fortgeschrittene“.
+
+**Zeitplan**: Stimmung, Ablauf oder „Alles aus“ zu festen Uhrzeiten, mit Schalter je Eintrag.
+
+**Einrichten**: Geräte mit Adresse und Modus, **Finden** lässt ein Gerät 5 Sekunden weiß blinken.
+Dazu Gruppen, USB-DMX-Anschluss, Nebel-Abschaltung, Wiederherstellen nach Neustart und Geräteprofile.
+
+Oben immer sichtbar: **Gesamt** dimmt alles Licht, **Dunkel** schaltet dunkel (Abläufe laufen weiter),
+**Alles aus** stoppt Abläufe, Effekte, Licht und Nebel.
+
+Nebel: Dauerausstoß, Nebelstoß oder Intervall. Nach 3 Stunden schaltet er sich selbst ab.
+
+Es gilt immer: Was man zuletzt einstellt, gewinnt. Eine feste Farbe beendet den Farbeffekt auf diesen
+Geräten, eine andere Helligkeit nicht.
+
+### Neue Geräte
+
+- QLC+ Gerätedateien (`.qxf`): im Ordner `resources/fixtures` des QLC+-Projekts.
+- Open Fixture Library: auf open-fixture-library.org beim Gerät als „Open Fixture Library JSON“ laden.
+- Selbst anlegen: **Einrichten → Geräteprofile → Neues Profil**, Kanäle aus dem Handbuch abtippen.
+
+Nach einem Import lohnt ein Test über **Licht → Profi: einzelne DMX-Kanäle**: Exoten (Farbräder,
+umschaltende Kanäle) landen als „Sonstiges“ und lassen sich nur dort bedienen.
+
+## Sicherung
+
+Alle eigenen Einstellungen liegen im Ordner `data/`. Diesen Ordner kopieren genügt.
+
+## Wenn etwas nicht geht
+
+Oben in der Oberfläche steht, welches Interface erkannt wurde.
+
+| Problem | Prüfen |
+|---|---|
+| „Kein Interface“ | Steckt das Kabel? `lsusb` zeigt `0403:6001` (FTDI) oder `16c0:05dc` (uDMX) |
+| Interface erkannt, Geräte reagieren nicht | Adresse und Modus am Gerät; mit **Einrichten → Finden** prüfen; unter **Einrichten → Anschluss** den Typ fest wählen |
+| Flackern | Abschlusswiderstand, echtes DMX-Kabel (kein Mikrofonkabel) |
+| Seite nicht erreichbar | `sudo systemctl status dmx-controller` |
+
+Protokoll ansehen:
+
+```bash
+journalctl -u dmx-controller -f
+```
+
+Die Oberfläche hat kein Passwort. Jeder im selben Netz kann die Geräte steuern; den Port nicht im
+Router nach außen freigeben.
+
+## Ohne Hardware ausprobieren und testen
+
+```bash
+python3 run.py --driver sim
+```
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+## Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `dmx/engine.py` | Überblendungen, Effekte, Bewegungen, Hazer, Zeitplan |
+| `dmx/output.py` | Treiber für Open DMX, DMX USB Pro, uDMX |
+| `dmx/importers.py` | Import von QLC+ und Open Fixture Library |
+| `dmx/server.py` | Webserver und API |
+| `fixtures/` | fest hinterlegte Geräteprofile |
+| `web/` | Weboberfläche, `web/stage3d.js` ist die 3D-Ansicht |

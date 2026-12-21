@@ -1,0 +1,17 @@
+{
+ "id": "stairville-afh-600-dmx-hazer",
+ "manufacturer": "Stairville",
+ "name": "AFH-600 DMX Hazer",
+ "type": "hazer",
+ "modes": [
+  {
+   "name": "1 Kanal",
+   "channels": [
+    {
+     "name": "Dunstmenge",
+     "type": "haze"
+    }
+   ]
+  }
+ ]
+}

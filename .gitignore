@@ -1,0 +1,6 @@
+# Ändert sich bei jeder Bedienung (letzter Lichtzustand)
+data/state.json
+
+__pycache__/
+*.pyc
+.DS_Store

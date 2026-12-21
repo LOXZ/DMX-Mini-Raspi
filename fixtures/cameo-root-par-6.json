@@ -1,0 +1,1104 @@
+{
+ "id": "cameo-root-par-6",
+ "manufacturer": "Cameo",
+ "name": "ROOT PAR 6",
+ "type": "par",
+ "modes": [
+  {
+   "name": "9 Kanal",
+   "channels": [
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       5,
+       "Offen"
+      ],
+      [
+       6,
+       255,
+       "Strobe <1–20 Hz"
+      ]
+     ]
+    },
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß",
+     "type": "white"
+    },
+    {
+     "name": "Amber",
+     "type": "amber"
+    },
+    {
+     "name": "UV",
+     "type": "uv"
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "12 Kanal",
+   "channels": [
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Dimmer fein",
+     "type": "dimmer_fine"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       5,
+       "Offen"
+      ],
+      [
+       6,
+       10,
+       "Geschlossen"
+      ],
+      [
+       11,
+       22,
+       "Rampe auf/ab"
+      ],
+      [
+       23,
+       33,
+       "Rampe auf/ab zufällig"
+      ],
+      [
+       34,
+       45,
+       "Rampe auf"
+      ],
+      [
+       46,
+       56,
+       "Rampe auf zufällig"
+      ],
+      [
+       57,
+       68,
+       "Rampe ab"
+      ],
+      [
+       69,
+       79,
+       "Rampe ab zufällig"
+      ],
+      [
+       80,
+       102,
+       "Zufalls-Strobe"
+      ],
+      [
+       103,
+       127,
+       "Strobe-Pause 5–1 s"
+      ],
+      [
+       128,
+       250,
+       "Strobe <1–20 Hz"
+      ],
+      [
+       251,
+       255,
+       "Offen"
+      ]
+     ]
+    },
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß",
+     "type": "white"
+    },
+    {
+     "name": "Amber",
+     "type": "amber"
+    },
+    {
+     "name": "UV",
+     "type": "uv"
+    },
+    {
+     "name": "Farbpreset",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       5,
+       "Aus"
+      ],
+      [
+       6,
+       13,
+       "Rot"
+      ],
+      [
+       14,
+       21,
+       "Amber"
+      ],
+      [
+       22,
+       29,
+       "Gelb warm"
+      ],
+      [
+       30,
+       37,
+       "Gelb"
+      ],
+      [
+       38,
+       45,
+       "Grün"
+      ],
+      [
+       46,
+       53,
+       "Türkis"
+      ],
+      [
+       54,
+       61,
+       "Cyan"
+      ],
+      [
+       62,
+       69,
+       "Blau"
+      ],
+      [
+       70,
+       77,
+       "Lavendel"
+      ],
+      [
+       78,
+       85,
+       "Mauve"
+      ],
+      [
+       86,
+       93,
+       "Magenta"
+      ],
+      [
+       94,
+       101,
+       "Pink"
+      ],
+      [
+       102,
+       109,
+       "Warmweiß"
+      ],
+      [
+       110,
+       117,
+       "Weiß"
+      ],
+      [
+       118,
+       125,
+       "Kaltweiß"
+      ],
+      [
+       126,
+       127,
+       "Farbsprung Stopp"
+      ],
+      [
+       128,
+       164,
+       "Farbsprung langsam→schnell"
+      ],
+      [
+       165,
+       201,
+       "Farbverlauf langsam→schnell"
+      ],
+      [
+       202,
+       207,
+       "Eigene Farbe 1"
+      ],
+      [
+       208,
+       213,
+       "Eigene Farbe 2"
+      ],
+      [
+       214,
+       219,
+       "Eigene Farbe 3"
+      ],
+      [
+       220,
+       225,
+       "Eigene Farbe 4"
+      ],
+      [
+       226,
+       255,
+       "Ohne Funktion"
+      ]
+     ]
+    },
+    {
+     "name": "Sound",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Musiksteuerung aus"
+      ],
+      [
+       6,
+       255,
+       "Mikrofonempfindlichkeit"
+      ]
+     ]
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "7 Kanal",
+   "channels": [
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß",
+     "type": "white"
+    },
+    {
+     "name": "Amber",
+     "type": "amber"
+    },
+    {
+     "name": "UV",
+     "type": "uv"
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "6 Kanal",
+   "channels": [
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       5,
+       "Offen"
+      ],
+      [
+       6,
+       255,
+       "Strobe <1–20 Hz"
+      ]
+     ]
+    },
+    {
+     "name": "Chase Preset 1/2",
+     "type": "effect",
+     "ranges": [
+      [
+       0,
+       5,
+       "Kein Chase, Preset 1"
+      ],
+      [
+       6,
+       26,
+       "Sprung 10–4 s"
+      ],
+      [
+       27,
+       127,
+       "Sprung 4–0,1 s"
+      ],
+      [
+       128,
+       148,
+       "Fade 10–4 s"
+      ],
+      [
+       149,
+       255,
+       "Fade 4–0,1 s"
+      ]
+     ]
+    },
+    {
+     "name": "Farbpreset 1",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       5,
+       "Aus"
+      ],
+      [
+       6,
+       13,
+       "Rot"
+      ],
+      [
+       14,
+       21,
+       "Amber"
+      ],
+      [
+       22,
+       29,
+       "Gelb warm"
+      ],
+      [
+       30,
+       37,
+       "Gelb"
+      ],
+      [
+       38,
+       45,
+       "Grün"
+      ],
+      [
+       46,
+       53,
+       "Türkis"
+      ],
+      [
+       54,
+       61,
+       "Cyan"
+      ],
+      [
+       62,
+       69,
+       "Blau"
+      ],
+      [
+       70,
+       77,
+       "Lavendel"
+      ],
+      [
+       78,
+       85,
+       "Mauve"
+      ],
+      [
+       86,
+       93,
+       "Magenta"
+      ],
+      [
+       94,
+       101,
+       "Pink"
+      ],
+      [
+       102,
+       109,
+       "Warmweiß"
+      ],
+      [
+       110,
+       117,
+       "Weiß"
+      ],
+      [
+       118,
+       125,
+       "Kaltweiß"
+      ],
+      [
+       126,
+       201,
+       "Ohne Funktion"
+      ],
+      [
+       202,
+       207,
+       "Eigene Farbe 1"
+      ],
+      [
+       208,
+       213,
+       "Eigene Farbe 2"
+      ],
+      [
+       214,
+       219,
+       "Eigene Farbe 3"
+      ],
+      [
+       220,
+       225,
+       "Eigene Farbe 4"
+      ],
+      [
+       226,
+       255,
+       "UV"
+      ]
+     ]
+    },
+    {
+     "name": "Farbpreset 2",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       5,
+       "Aus"
+      ],
+      [
+       6,
+       13,
+       "Rot"
+      ],
+      [
+       14,
+       21,
+       "Amber"
+      ],
+      [
+       22,
+       29,
+       "Gelb warm"
+      ],
+      [
+       30,
+       37,
+       "Gelb"
+      ],
+      [
+       38,
+       45,
+       "Grün"
+      ],
+      [
+       46,
+       53,
+       "Türkis"
+      ],
+      [
+       54,
+       61,
+       "Cyan"
+      ],
+      [
+       62,
+       69,
+       "Blau"
+      ],
+      [
+       70,
+       77,
+       "Lavendel"
+      ],
+      [
+       78,
+       85,
+       "Mauve"
+      ],
+      [
+       86,
+       93,
+       "Magenta"
+      ],
+      [
+       94,
+       101,
+       "Pink"
+      ],
+      [
+       102,
+       109,
+       "Warmweiß"
+      ],
+      [
+       110,
+       117,
+       "Weiß"
+      ],
+      [
+       118,
+       125,
+       "Kaltweiß"
+      ],
+      [
+       126,
+       201,
+       "Ohne Funktion"
+      ],
+      [
+       202,
+       207,
+       "Eigene Farbe 1"
+      ],
+      [
+       208,
+       213,
+       "Eigene Farbe 2"
+      ],
+      [
+       214,
+       219,
+       "Eigene Farbe 3"
+      ],
+      [
+       220,
+       225,
+       "Eigene Farbe 4"
+      ],
+      [
+       226,
+       255,
+       "UV"
+      ]
+     ]
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "5 Kanal Modus 1",
+   "channels": [
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       5,
+       "Offen"
+      ],
+      [
+       6,
+       10,
+       "Geschlossen"
+      ],
+      [
+       11,
+       22,
+       "Rampe auf/ab"
+      ],
+      [
+       23,
+       33,
+       "Rampe auf/ab zufällig"
+      ],
+      [
+       34,
+       45,
+       "Rampe auf"
+      ],
+      [
+       46,
+       56,
+       "Rampe auf zufällig"
+      ],
+      [
+       57,
+       68,
+       "Rampe ab"
+      ],
+      [
+       69,
+       79,
+       "Rampe ab zufällig"
+      ],
+      [
+       80,
+       102,
+       "Zufalls-Strobe"
+      ],
+      [
+       103,
+       127,
+       "Strobe-Pause 5–1 s"
+      ],
+      [
+       128,
+       250,
+       "Strobe <1–20 Hz"
+      ],
+      [
+       251,
+       255,
+       "Offen"
+      ]
+     ]
+    },
+    {
+     "name": "Farbpreset",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       5,
+       "Aus"
+      ],
+      [
+       6,
+       13,
+       "Rot"
+      ],
+      [
+       14,
+       21,
+       "Amber"
+      ],
+      [
+       22,
+       29,
+       "Gelb warm"
+      ],
+      [
+       30,
+       37,
+       "Gelb"
+      ],
+      [
+       38,
+       45,
+       "Grün"
+      ],
+      [
+       46,
+       53,
+       "Türkis"
+      ],
+      [
+       54,
+       61,
+       "Cyan"
+      ],
+      [
+       62,
+       69,
+       "Blau"
+      ],
+      [
+       70,
+       77,
+       "Lavendel"
+      ],
+      [
+       78,
+       85,
+       "Mauve"
+      ],
+      [
+       86,
+       93,
+       "Magenta"
+      ],
+      [
+       94,
+       101,
+       "Pink"
+      ],
+      [
+       102,
+       109,
+       "Warmweiß"
+      ],
+      [
+       110,
+       117,
+       "Weiß"
+      ],
+      [
+       118,
+       125,
+       "Kaltweiß"
+      ],
+      [
+       126,
+       127,
+       "Farbsprung Stopp"
+      ],
+      [
+       128,
+       164,
+       "Farbsprung langsam→schnell"
+      ],
+      [
+       165,
+       201,
+       "Farbverlauf langsam→schnell"
+      ],
+      [
+       202,
+       207,
+       "Eigene Farbe 1"
+      ],
+      [
+       208,
+       213,
+       "Eigene Farbe 2"
+      ],
+      [
+       214,
+       219,
+       "Eigene Farbe 3"
+      ],
+      [
+       220,
+       225,
+       "Eigene Farbe 4"
+      ],
+      [
+       226,
+       255,
+       "UV"
+      ]
+     ]
+    },
+    {
+     "name": "Sound",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Musiksteuerung aus"
+      ],
+      [
+       6,
+       255,
+       "Mikrofonempfindlichkeit"
+      ]
+     ]
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "5 Kanal Modus 2",
+   "channels": [
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß",
+     "type": "white"
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3 Kanal",
+   "channels": [
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Farbpreset",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       5,
+       "Aus"
+      ],
+      [
+       6,
+       13,
+       "Rot"
+      ],
+      [
+       14,
+       21,
+       "Amber"
+      ],
+      [
+       22,
+       29,
+       "Gelb warm"
+      ],
+      [
+       30,
+       37,
+       "Gelb"
+      ],
+      [
+       38,
+       45,
+       "Grün"
+      ],
+      [
+       46,
+       53,
+       "Türkis"
+      ],
+      [
+       54,
+       61,
+       "Cyan"
+      ],
+      [
+       62,
+       69,
+       "Blau"
+      ],
+      [
+       70,
+       77,
+       "Lavendel"
+      ],
+      [
+       78,
+       85,
+       "Mauve"
+      ],
+      [
+       86,
+       93,
+       "Magenta"
+      ],
+      [
+       94,
+       101,
+       "Pink"
+      ],
+      [
+       102,
+       109,
+       "Warmweiß"
+      ],
+      [
+       110,
+       117,
+       "Weiß"
+      ],
+      [
+       118,
+       125,
+       "Kaltweiß"
+      ],
+      [
+       126,
+       127,
+       "Farbsprung Stopp"
+      ],
+      [
+       128,
+       164,
+       "Farbsprung langsam→schnell"
+      ],
+      [
+       165,
+       201,
+       "Farbverlauf langsam→schnell"
+      ],
+      [
+       202,
+       207,
+       "Eigene Farbe 1"
+      ],
+      [
+       208,
+       213,
+       "Eigene Farbe 2"
+      ],
+      [
+       214,
+       219,
+       "Eigene Farbe 3"
+      ],
+      [
+       220,
+       225,
+       "Eigene Farbe 4"
+      ],
+      [
+       226,
+       255,
+       "UV"
+      ]
+     ]
+    },
+    {
+     "name": "DMX-Delay",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       5,
+       "Keine Verzögerung"
+      ],
+      [
+       6,
+       255,
+       "0,1–2,0 s"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

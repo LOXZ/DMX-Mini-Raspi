@@ -1,0 +1,433 @@
+{
+ "id": "stairville-sonicpulse-mh-wash-1208",
+ "manufacturer": "Stairville",
+ "name": "SonicPulse MH Wash 1208",
+ "type": "movinghead",
+ "panRange": 540,
+ "tiltRange": 220,
+ "modes": [
+  {
+   "name": "19 Kanal",
+   "channels": [
+    {
+     "name": "Pan",
+     "type": "pan",
+     "default": 128
+    },
+    {
+     "name": "Pan fein",
+     "type": "pan_fine"
+    },
+    {
+     "name": "Tilt",
+     "type": "tilt",
+     "default": 128
+    },
+    {
+     "name": "Tilt fein",
+     "type": "tilt_fine"
+    },
+    {
+     "name": "Pan/Tilt-Tempo",
+     "type": "pt_speed",
+     "fast": 0
+    },
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       10,
+       "Ohne Funktion"
+      ],
+      [
+       11,
+       127,
+       "Strobe, Tempo steigend"
+      ],
+      [
+       128,
+       255,
+       "Zufalls-Strobe"
+      ]
+     ]
+    },
+    {
+     "name": "Farbvorgaben",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       24,
+       "Ohne Funktion"
+      ],
+      [
+       25,
+       31,
+       "Rot"
+      ],
+      [
+       46,
+       52,
+       "Orange"
+      ],
+      [
+       60,
+       66,
+       "Gelb"
+      ],
+      [
+       95,
+       101,
+       "Grün"
+      ],
+      [
+       116,
+       122,
+       "Cyan"
+      ],
+      [
+       158,
+       164,
+       "Blau"
+      ],
+      [
+       179,
+       185,
+       "Magenta"
+      ],
+      [
+       228,
+       234,
+       "Weiß"
+      ],
+      [
+       249,
+       255,
+       "RGBW voll"
+      ]
+     ]
+    },
+    {
+     "name": "Farbwechsel",
+     "type": "effect",
+     "ranges": [
+      [
+       0,
+       17,
+       "Ohne Funktion"
+      ],
+      [
+       18,
+       136,
+       "Farbsprung 1–7"
+      ],
+      [
+       137,
+       255,
+       "Farbverlauf 1–7"
+      ]
+     ]
+    },
+    {
+     "name": "Farbeffekt-Tempo",
+     "type": "other"
+    },
+    {
+     "name": "Rot LED 1",
+     "type": "red"
+    },
+    {
+     "name": "Grün LED 1",
+     "type": "green"
+    },
+    {
+     "name": "Blau LED 1",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß LED 1",
+     "type": "white"
+    },
+    {
+     "name": "Rot LED 2",
+     "type": "red",
+     "head": 1
+    },
+    {
+     "name": "Grün LED 2",
+     "type": "green",
+     "head": 1
+    },
+    {
+     "name": "Blau LED 2",
+     "type": "blue",
+     "head": 1
+    },
+    {
+     "name": "Weiß LED 2",
+     "type": "white",
+     "head": 1
+    },
+    {
+     "name": "Spezialfunktionen",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       9,
+       "Ohne Funktion"
+      ],
+      [
+       10,
+       14,
+       "Reset (5 s halten)"
+      ],
+      [
+       15,
+       44,
+       "Ohne Funktion"
+      ],
+      [
+       45,
+       49,
+       "Lüfter Automatik"
+      ],
+      [
+       50,
+       54,
+       "Lüfter schnell"
+      ],
+      [
+       55,
+       59,
+       "Lüfter langsam"
+      ],
+      [
+       60,
+       64,
+       "Lüfter aus"
+      ],
+      [
+       65,
+       69,
+       "Dimmerkurve linear"
+      ],
+      [
+       70,
+       74,
+       "Dimmerkurve quadratisch"
+      ],
+      [
+       75,
+       79,
+       "Dimmerkurve invers"
+      ],
+      [
+       80,
+       84,
+       "Dimmerkurve S"
+      ],
+      [
+       85,
+       89,
+       "Dimmer steil"
+      ],
+      [
+       90,
+       94,
+       "Dimmer flach"
+      ],
+      [
+       95,
+       99,
+       "Pan normal"
+      ],
+      [
+       100,
+       104,
+       "Pan invertiert"
+      ],
+      [
+       105,
+       109,
+       "Tilt normal"
+      ],
+      [
+       110,
+       114,
+       "Tilt invertiert"
+      ],
+      [
+       115,
+       255,
+       "Ohne Funktion"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "10 Kanal",
+   "channels": [
+    {
+     "name": "Pan",
+     "type": "pan",
+     "default": 128
+    },
+    {
+     "name": "Tilt",
+     "type": "tilt",
+     "default": 128
+    },
+    {
+     "name": "Pan/Tilt-Tempo",
+     "type": "pt_speed",
+     "fast": 0
+    },
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       10,
+       "Ohne Funktion"
+      ],
+      [
+       11,
+       127,
+       "Strobe, Tempo steigend"
+      ],
+      [
+       128,
+       255,
+       "Zufalls-Strobe"
+      ]
+     ]
+    },
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Weiß",
+     "type": "white"
+    },
+    {
+     "name": "Spezialfunktionen",
+     "type": "other",
+     "ranges": [
+      [
+       0,
+       9,
+       "Ohne Funktion"
+      ],
+      [
+       10,
+       14,
+       "Reset (5 s halten)"
+      ],
+      [
+       15,
+       44,
+       "Ohne Funktion"
+      ],
+      [
+       45,
+       49,
+       "Lüfter Automatik"
+      ],
+      [
+       50,
+       54,
+       "Lüfter schnell"
+      ],
+      [
+       55,
+       59,
+       "Lüfter langsam"
+      ],
+      [
+       60,
+       64,
+       "Lüfter aus"
+      ],
+      [
+       65,
+       69,
+       "Dimmerkurve linear"
+      ],
+      [
+       70,
+       74,
+       "Dimmerkurve quadratisch"
+      ],
+      [
+       75,
+       79,
+       "Dimmerkurve invers"
+      ],
+      [
+       80,
+       84,
+       "Dimmerkurve S"
+      ],
+      [
+       85,
+       89,
+       "Dimmer steil"
+      ],
+      [
+       90,
+       94,
+       "Dimmer flach"
+      ],
+      [
+       95,
+       99,
+       "Pan normal"
+      ],
+      [
+       100,
+       104,
+       "Pan invertiert"
+      ],
+      [
+       105,
+       109,
+       "Tilt normal"
+      ],
+      [
+       110,
+       114,
+       "Tilt invertiert"
+      ],
+      [
+       115,
+       255,
+       "Ohne Funktion"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

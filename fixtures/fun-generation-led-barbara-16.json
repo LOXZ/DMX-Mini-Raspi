@@ -1,0 +1,244 @@
+{
+ "id": "fun-generation-led-barbara-16",
+ "manufacturer": "Fun Generation",
+ "name": "LED BARbara 16",
+ "type": "bar",
+ "modes": [
+  {
+   "name": "24 Kanal",
+   "channels": [
+    {
+     "name": "Rot 1",
+     "type": "red"
+    },
+    {
+     "name": "Grün 1",
+     "type": "green"
+    },
+    {
+     "name": "Blau 1",
+     "type": "blue"
+    },
+    {
+     "name": "Rot 2",
+     "type": "red",
+     "head": 1
+    },
+    {
+     "name": "Grün 2",
+     "type": "green",
+     "head": 1
+    },
+    {
+     "name": "Blau 2",
+     "type": "blue",
+     "head": 1
+    },
+    {
+     "name": "Rot 3",
+     "type": "red",
+     "head": 2
+    },
+    {
+     "name": "Grün 3",
+     "type": "green",
+     "head": 2
+    },
+    {
+     "name": "Blau 3",
+     "type": "blue",
+     "head": 2
+    },
+    {
+     "name": "Rot 4",
+     "type": "red",
+     "head": 3
+    },
+    {
+     "name": "Grün 4",
+     "type": "green",
+     "head": 3
+    },
+    {
+     "name": "Blau 4",
+     "type": "blue",
+     "head": 3
+    },
+    {
+     "name": "Rot 5",
+     "type": "red",
+     "head": 4
+    },
+    {
+     "name": "Grün 5",
+     "type": "green",
+     "head": 4
+    },
+    {
+     "name": "Blau 5",
+     "type": "blue",
+     "head": 4
+    },
+    {
+     "name": "Rot 6",
+     "type": "red",
+     "head": 5
+    },
+    {
+     "name": "Grün 6",
+     "type": "green",
+     "head": 5
+    },
+    {
+     "name": "Blau 6",
+     "type": "blue",
+     "head": 5
+    },
+    {
+     "name": "Rot 7",
+     "type": "red",
+     "head": 6
+    },
+    {
+     "name": "Grün 7",
+     "type": "green",
+     "head": 6
+    },
+    {
+     "name": "Blau 7",
+     "type": "blue",
+     "head": 6
+    },
+    {
+     "name": "Rot 8",
+     "type": "red",
+     "head": 7
+    },
+    {
+     "name": "Grün 8",
+     "type": "green",
+     "head": 7
+    },
+    {
+     "name": "Blau 8",
+     "type": "blue",
+     "head": 7
+    }
+   ]
+  },
+  {
+   "name": "5 Kanal",
+   "channels": [
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    },
+    {
+     "name": "Dimmer",
+     "type": "dimmer"
+    },
+    {
+     "name": "Strobe",
+     "type": "strobe",
+     "ranges": [
+      [
+       0,
+       255,
+       "Strobe, Tempo steigend"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3 Kanal",
+   "channels": [
+    {
+     "name": "Rot",
+     "type": "red"
+    },
+    {
+     "name": "Grün",
+     "type": "green"
+    },
+    {
+     "name": "Blau",
+     "type": "blue"
+    }
+   ]
+  },
+  {
+   "name": "2 Kanal",
+   "channels": [
+    {
+     "name": "Programm",
+     "type": "color_macro",
+     "ranges": [
+      [
+       0,
+       7,
+       "Aus"
+      ],
+      [
+       8,
+       15,
+       "Rot"
+      ],
+      [
+       16,
+       23,
+       "Rot + Grün"
+      ],
+      [
+       24,
+       31,
+       "Grün"
+      ],
+      [
+       32,
+       39,
+       "Blau + Grün"
+      ],
+      [
+       40,
+       47,
+       "Blau"
+      ],
+      [
+       48,
+       55,
+       "Blau + Rot"
+      ],
+      [
+       56,
+       63,
+       "Rot + Grün + Blau"
+      ],
+      [
+       64,
+       231,
+       "Automatikshows"
+      ],
+      [
+       232,
+       255,
+       "Musikgesteuert"
+      ]
+     ]
+    },
+    {
+     "name": "Tempo / Empfindlichkeit",
+     "type": "other"
+    }
+   ]
+  }
+ ]
+}
