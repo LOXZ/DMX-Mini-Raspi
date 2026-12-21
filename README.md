@@ -72,6 +72,9 @@ Browser neu laden.
 ## Geräte verkabeln und einstellen
 
 Pi → USB-DMX-Kabel → Gerät 1 → Gerät 2 → … und am letzten Gerät ein DMX-Abschlusswiderstand.
+
+![Verkabelung: Handy per WLAN zum Pi, Pi per USB zum DMX-Kabel, dann alle Geräte hintereinander bis zum Abschlusswiderstand](docs/bilder/verkabelung.svg)
+
 An jedem Gerät Modus und Startadresse so einstellen wie in der Weboberfläche unter **Einrichten**:
 
 | Gerät | Modus am Gerät | Startadressen | Einstellen |
@@ -83,12 +86,20 @@ An jedem Gerät Modus und Startadresse so einstellen wie in der Weboberfläche u
 
 Empfehlung für die Moving Heads: im Gerätemenü `Settings → Dmx Fail` auf `Hold` oder `Off` stellen.
 
+Unter **Einrichten** steht für jedes Gerät, welche Adresse und welcher Modus am Gerät eingestellt
+sein müssen. **Finden** lässt das Gerät 5 Sekunden weiß blinken, so sieht man, ob es passt:
+
+![Einrichten: Liste der Geräte mit Adresse, Modus und den Knöpfen Finden und Ändern](docs/bilder/08-einrichten.jpg)
+
 ## Bedienung
 
 Die Oberfläche hat fünf Bereiche, auf dem Handy als Leiste am unteren Rand. Das **?** oben rechts
 blendet die Kurzanleitung wieder ein.
 
-**Licht** – hier passiert fast alles:
+**Licht** – hier passiert fast alles. Beim ersten Öffnen steht oben eine Kurzanleitung, darunter
+die Stimmungen und rechts das Bedienfeld für die gewählte Gruppe:
+
+![Seite Licht: oben die Kurzanleitung, links Stimmungen und Gruppen, rechts Helligkeit und Farben](docs/bilder/01-licht.jpg)
 
 1. **Stimmungen** antippen: Das Licht blendet hinüber. Eine Stimmung merkt sich Farben,
    Helligkeit, Positionen und laufende Farbeffekte und Bewegungen. „Jetzige Stimmung speichern“
@@ -105,10 +116,21 @@ blendet die Kurzanleitung wieder ein.
    - **Profi: einzelne DMX-Kanäle** für alles, was es nur am Gerät gibt (Strobe, Makros).
 4. **Gedrückt halten**: Hell, Strobe, Dunkel und Nebel wirken nur, solange man den Knopf hält.
 
+So sieht es aus, wenn die Gruppe PARs gewählt ist und ein Lauflicht läuft. Die Kachel jeder
+Gruppe zeigt als Streifen, was ihre Geräte gerade leuchten:
+
+![PARs mit Lauflicht: Regler für Tempo und Verteilung, Auswahl der Farben im Effekt, darunter die Knöpfe zum Gedrückthalten](docs/bilder/02-gruppe.jpg)
+
+Auf dem Handy liegen die Bereiche als Leiste am unteren Rand:
+
+<img src="docs/bilder/03-handy.jpg" alt="Seite Licht auf dem Handy mit Stimmungen und der Leiste am unteren Rand" width="320">
+
 **Raum** zeigt alles in 3D: Wände, Geräte, Lichtkegel und Lichtflecken, so wie der Controller
 gerade ausgibt, also auch laufende Effekte, Abläufe und Bewegungen. Nebel macht die Lichtkegel
 sichtbarer. Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen; „Von oben“ und „Schräg“
 springen zu fertigen Ansichten.
+
+![Raum im Modus Steuern: Moving Heads fahren einen Kreis, PARs leuchten magenta, der Nebel macht die Lichtkegel sichtbar](docs/bilder/04-raum.jpg)
 
 - **Steuern**: Lichter im Bild antippen wählt sie aus, daneben (auf dem Handy darunter) erscheint
   dasselbe Bedienfeld wie unter „Licht“. Für Moving Heads gibt es zusätzlich:
@@ -120,6 +142,8 @@ springen zu fertigen Ansichten.
   Geräte ohne eigenen Platz stehen zuerst an einem Vorschlag: PARs vorne oben, Bars hinten am
   Boden, Moving Heads auf der Bühne.
 
+![Raum im Modus Aufbauen: alle Geräte mit Namen im Bild, rechts Auswahl der Geräte und Raumgröße](docs/bilder/05-aufbauen.jpg)
+
 Damit das Zielen stimmt, Richtung und Montage der Moving Heads so einstellen, wie sie wirklich
 stehen, und unter **Einrichten** „Pan/Tilt umkehren“ passend setzen. Die 3D-Ansicht braucht einen
 Browser mit WebGL (alle aktuellen Handys und PCs).
@@ -128,7 +152,11 @@ Browser mit WebGL (alle aktuellen Handys und PCs).
 Enthält eine Stimmung einen Effekt, läuft er in ihrem Schritt mit. Eigene Effekt- und
 Bewegungsprogramme mit fester Geräteauswahl gibt es unter „Für Fortgeschrittene“.
 
+![Ablauf bearbeiten: drei Stimmungen mit Zeiten zum Zeigen und Überblenden, Knöpfe Speichern und Speichern und Start](docs/bilder/06-ablauf.jpg)
+
 **Zeitplan**: Stimmung, Ablauf oder „Alles aus“ zu festen Uhrzeiten, mit Schalter je Eintrag.
+
+![Neuer Zeitpunkt: Uhrzeit, Wochentage, was passiert und welche Stimmung](docs/bilder/07-zeitplan.jpg)
 
 **Einrichten**: Geräte mit Adresse und Modus, **Finden** lässt ein Gerät 5 Sekunden weiß blinken.
 Dazu Gruppen, USB-DMX-Anschluss, Nebel-Abschaltung, Wiederherstellen nach Neustart und Geräteprofile.
@@ -199,6 +227,7 @@ python3 -m unittest discover -s tests
 | `dmx/server.py` | Webserver und API |
 | `fixtures/` | fest hinterlegte Geräteprofile |
 | `web/` | Weboberfläche, `web/stage3d.js` ist die 3D-Ansicht |
+| `docs/bilder/` | Bilder für diese Anleitung |
 
 ## Lizenz
 
