@@ -110,7 +110,8 @@ die Stimmungen und rechts das Bedienfeld für die gewählte Gruppe:
    - **Helligkeit** mit Regler oder Aus/25 %/50 %/Voll.
    - **Farbe** antippen. Weiß, Amber und UV gibt es auch einzeln.
    - **Farbeffekt**: Regenbogen, Farbverlauf, Lauflicht oder Pulsieren, dazu Tempo, Verteilung
-     (alle gleich oder als Welle) und die Farben im Effekt. „Aus“ hält die Farben an.
+     (alle gleich oder als Welle) und die Farben im Effekt. „Aus“ hält die Farben an. Daneben
+     stehen die eigenen Farbeffekte aus dem Baukasten (siehe unten).
    - **Bewegung** (Moving Heads): Kreis, Acht, Schwenken, Nicken oder eigene Wegpunkte, mit Tempo,
      Breite, Höhe, Versatz und „Gegenläufig“. **Position** richtet die Köpfe aus.
    - **Profi: einzelne DMX-Kanäle** für alles, was es nur am Gerät gibt (Strobe, Makros).
@@ -124,6 +125,15 @@ Gruppe zeigt als Streifen, was ihre Geräte gerade leuchten:
 Auf dem Handy liegen die Bereiche als Leiste am unteren Rand:
 
 <img src="docs/bilder/03-handy.jpg" alt="Seite Licht auf dem Handy mit Stimmungen und der Leiste am unteren Rand" width="320">
+
+**Eigene Farbeffekte** baust du unter **Licht → Farbeffekt → Eigener …** aus Schritten: Jeder
+Schritt hat eine Farbe, eine Zeit zum Zeigen und eine Zeit zum Überblenden in den nächsten
+Schritt. Überblenden 0 schaltet hart um, die Farbe „Aus“ macht kurz dunkel (gut für Blitze). Nach
+dem letzten Schritt geht es von vorn los. Der Streifen oben zeigt die ganze Runde. Der fertige
+Effekt bekommt eine eigene Kachel neben Regenbogen und Co., Tempo und Verteilung stellst du dort
+ein wie bei den anderen Effekten. „Effekt bearbeiten“ ändert oder löscht ihn. Als Beispiele sind
+„Feuer“ und „Blitze“ dabei. Eine Stimmung merkt sich den Effekt so, wie er beim Speichern war;
+spätere Änderungen am Effekt ändern gespeicherte Stimmungen nicht.
 
 **Raum** zeigt alles in 3D: Wände, Geräte, Lichtkegel und Lichtflecken, so wie der Controller
 gerade ausgibt, also auch laufende Effekte, Abläufe und Bewegungen. Nebel macht die Lichtkegel
@@ -159,6 +169,13 @@ Bewegungsprogramme mit fester Geräteauswahl gibt es unter „Für Fortgeschritt
 ![Neuer Zeitpunkt: Uhrzeit, Wochentage, was passiert und welche Stimmung](docs/bilder/07-zeitplan.jpg)
 
 **Einrichten**: Geräte mit Adresse und Modus, **Finden** lässt ein Gerät 5 Sekunden weiß blinken.
+**Neues Rig …** fängt mit einem anderen Aufbau neu an: Für jeden Gerätetyp Anzahl und Modus wählen,
+die Adressen werden der Reihe nach vergeben (auf Wunsch auf glatten Zehnern: 1, 11, 21 …). Die
+Vorschau zeigt, welche Adressen herauskommen und ob alles in die 512 DMX-Kanäle passt. Gruppen und
+Beispiel-Stimmungen entstehen neu, Anschluss-Einstellungen und eigene Farbeffekte bleiben. Die
+bisherige Konfiguration wird vorher im Ordner `data/` als `show.json.vorher-…` gesichert; zum
+Zurückholen den Controller stoppen und die Datei wieder in `show.json` umbenennen. Fehlt ein
+Gerätetyp, ihn zuerst unter „Geräteprofile“ anlegen oder importieren.
 Dazu Gruppen, USB-DMX-Anschluss, Nebel-Abschaltung, Wiederherstellen nach Neustart und Geräteprofile.
 
 Oben immer sichtbar: **Gesamt** dimmt alles Licht, **Dunkel** schaltet dunkel (Abläufe laufen weiter),

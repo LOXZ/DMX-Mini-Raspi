@@ -17,7 +17,8 @@ from dmx.engine import FLASH_HOLD, Engine, position  # noqa: E402
 from dmx.fixtures import Library, channel_keys, mix  # noqa: E402
 from dmx.importers import import_profile  # noqa: E402
 from dmx.server import App, make_server  # noqa: E402
-from dmx.store import Store, clean_program, clean_schedule, clean_stage  # noqa: E402
+from dmx.store import (Store, build_rig, clean_colorfx, clean_program, clean_schedule,  # noqa: E402
+                       clean_stage)
 
 ROOT = Path(__file__).resolve().parent.parent
 MH, PAR, BAR = "mh1", "par1", "bar1"
@@ -294,6 +295,78 @@ class EngineTests(Base):
                 frames = {self.step(0.7)[:200] for _ in range(6)}
                 self.assertGreater(len(frames), 1, (effect, segments))
                 self.assertEqual(self.channels(250 + 6, 1), [255])  # MH-Dimmer
+
+    def test_custom_steps_effect(self):
+        red, blue = {"r": 255}, {"b": 255}
+        steps = [{"color": red, "hold": 1, "fade": 1}, {"color": blue, "hold": 2, "fade": 0}]
+        self.fx("bar", "color", [BAR], effect="steps", steps=steps, spread=0, period=None)
+        program = self.engine.running[0]["program"]
+        self.assertEqual(program["period"], 4)  # ohne Tempo dauert eine Runde so lange wie die Schritte
+        self.assertEqual([c for c in program["colors"]], [s["color"] for s in program["steps"]])
+        self.step(0.5)
+        self.assertEqual(self.channels(101, 3), [255, 0, 0])  # zeigen
+        self.step(1)
+        self.assertEqual(self.channels(101, 3), [128, 0, 128])  # mitten im Überblenden
+        self.step(1)
+        self.assertEqual(self.channels(101, 3), [0, 0, 255])
+        self.step(1.5)
+        self.assertEqual(self.channels(101, 3), [255, 0, 0])  # hart zurück zum Anfang
+        self.fx("bar", "color", [BAR], effect="steps", steps=steps, spread=0, period=2)
+        self.step(1.25)  # doppeltes Tempo: die Stelle in der Runde bleibt, es geht schneller weiter
+        self.assertEqual(self.channels(101, 3), [0, 0, 255])
+
+    def test_colorfx_validation(self):
+        entry = clean_colorfx({"name": " Blitz ", "steps": [{"color": {"r": 300}, "hold": 2.5},
+                                                             {"color": {}, "hold": -1, "fade": 9999}]})
+        self.assertEqual(entry["name"], "Blitz")
+        self.assertEqual(entry["steps"], [
+            {"color": {"r": 255, "g": 0, "b": 0, "w": 0, "a": 0, "uv": 0}, "hold": 2.5, "fade": 0},
+            {"color": {"r": 0, "g": 0, "b": 0, "w": 0, "a": 0, "uv": 0}, "hold": 0, "fade": 600}])
+        for bad in ({"name": "x", "steps": []}, {"name": "", "steps": [{"color": {}, "hold": 1}]},
+                    {"name": "x", "steps": [{"color": {}, "hold": 0, "fade": 0}]},
+                    {"name": "x", "steps": [{"color": "rot", "hold": 1}]}):
+            with self.assertRaises(ValueError):
+                clean_colorfx(bad)
+        self.assertEqual([e["name"] for e in self.store.show["colorfx"]], ["Feuer", "Blitze"])
+
+    def test_old_config_gets_example_colorfx(self):
+        show = dict(self.store.show)
+        del show["colorfx"]
+        (Path(self.tmp.name) / "show.json").write_text(json.dumps(show), encoding="utf-8")
+        self.assertEqual(len(Store(self.tmp.name, self.library).show["colorfx"]), 2)
+
+    def test_build_rig_addresses(self):
+        par = {"profile": "cameo-root-par-6", "mode": "9 Kanal", "count": 3}
+        bar = {"profile": "fun-generation-led-barbara-16", "mode": "24 Kanal", "count": 2}
+        hazer = {"profile": "stairville-afh-600-dmx-hazer", "count": 1}
+        tidy = build_rig([par, bar, hazer, {"profile": "weg", "count": 0}], self.library)
+        self.assertEqual([(d["id"], d["name"], d["address"]) for d in tidy],
+                         [("par1", "PAR 1", 1), ("par2", "PAR 2", 11), ("par3", "PAR 3", 21),
+                          ("bar1", "Bar 1", 31), ("bar2", "Bar 2", 61), ("hz1", "Hazer 1", 91)])
+        packed = build_rig([par, bar], self.library, tidy=False)
+        self.assertEqual([d["address"] for d in packed], [1, 10, 19, 28, 52])
+        with self.assertRaises(ValueError):
+            build_rig([dict(bar, count=30)], self.library)  # mehr als 512 Kanäle
+        with self.assertRaises(ValueError):
+            build_rig([dict(par, count=0)], self.library)
+        with self.assertRaises(ValueError):
+            build_rig([{"profile": "gibt-es-nicht", "count": 1}], self.library)
+
+    def test_new_rig_starts_over_and_keeps_a_backup(self):
+        self.store.show["settings"]["driver"] = "sim"
+        devices = build_rig([{"profile": "stairville-sonicpulse-mh-wash-1208", "count": 2}],
+                            self.library)
+        backup = self.store.new_rig(devices)
+        self.assertTrue((Path(self.tmp.name) / backup).exists())
+        show = self.store.show
+        self.assertEqual([d["id"] for d in show["devices"]], ["mh1", "mh2"])
+        self.assertEqual(show["scenes"], [])  # ohne Farblichter keine Farbstimmungen
+        self.assertEqual(show["programs"], [])
+        self.assertEqual([g["name"] for g in show["groups"]], ["Moving Heads"])
+        self.assertEqual(show["settings"]["driver"], "sim")
+        self.assertEqual(len(show["colorfx"]), 2)
+        self.engine.refresh()
+        self.step()
 
     def test_movement_shapes_stay_around_center(self):
         self.engine.set_position([MH, "mh2"], 0.5, 0.5)
@@ -605,6 +678,33 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.post("scene.delete", {"id": scene["id"]})[0], 200)
         self.assertEqual(self.post("program.delete", {"id": program["id"]})[0], 200)
         self.assertEqual(self.post("alloff", {})[0], 200)
+
+    def test_colorfx_and_new_rig(self):
+        steps = [{"color": {"r": 255}, "hold": 0.5, "fade": 0}, {"color": {}, "hold": 0.5, "fade": 0}]
+        status, saved = self.post("colorfx.save", {"colorfx": {"name": "Blinker", "steps": steps}})
+        self.assertEqual(status, 200)
+        show = json.loads(self.get("/api/show"))
+        self.assertIn("Blinker", [e["name"] for e in show["colorfx"]])
+        fx = {"effect": "steps", "steps": steps, "custom": saved["id"], "label": "Blinker"}
+        self.assertEqual(self.post("fx", {"key": "par", "slot": "color", "devices": [PAR],
+                                          "program": fx})[0], 200)
+        status, scene = self.post("scene.save", {"name": "Blink", "devices": [PAR]})
+        entry = next(s for s in json.loads(self.get("/api/show"))["scenes"] if s["id"] == scene["id"])
+        self.assertEqual(entry["fx"][0]["label"], "Blinker")
+        self.assertEqual(self.post("colorfx.delete", {"id": saved["id"]})[0], 200)
+        self.assertNotIn(saved["id"], [e["id"] for e in json.loads(self.get("/api/show"))["colorfx"]])
+        self.assertEqual(self.post("colorfx.save", {"colorfx": {"name": "Leer", "steps": []}})[0], 400)
+
+        rig = [{"profile": "cameo-root-par-6", "mode": "9 Kanal", "count": 4}]
+        status, result = self.post("rig.new", {"devices": rig, "tidy": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(result["devices"], 4)
+        show = json.loads(self.get("/api/show"))
+        self.assertEqual([d["address"] for d in show["devices"]], [1, 11, 21, 31])
+        self.assertEqual(len(json.loads(self.get("/api/live"))["runs"]), 0)
+        self.assertTrue((Path(self.tmp.name) / result["backup"]).exists())
+        self.assertEqual(self.post("rig.new", {"devices": []})[0], 400)
+        self.assertEqual(len(json.loads(self.get("/api/show"))["devices"]), 4)  # unverändert
 
     def test_devices_and_profiles(self):
         new = {"profile": "cameo-root-par-6", "mode": "9 Kanal", "name": "Zusatz", "address": 400}

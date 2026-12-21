@@ -119,6 +119,37 @@ const EFFECT_HINTS = {
   rainbow: 'Alle Farben nacheinander', colorfade: 'Weich zwischen deinen Farben',
   runner: 'Ein Lichtpunkt wandert über die Geräte', pulse: 'Langsam heller und dunkler',
 };
+/** Name eines Farbeffekts; eigene Effekte tragen ihren Namen mit. */
+const fxName = (p) => (p.effect === 'steps' ? p.label || 'Eigener Effekt' : EFFECTS[p.effect]);
+const STEP_COLORS = [['Aus', '#000000', {}], ...COLORS];
+const sameColor = (a, b) => ['r', 'g', 'b', 'w', 'a', 'uv'].every((k) => (a[k] || 0) === (b[k] || 0));
+
+/** CSS-Farbe für eine Lichtfarbe: die Vorgabe, sonst die Ersatzfarbe oder RGB. */
+function colorCss(c) {
+  const preset = STEP_COLORS.find(([, , v]) => sameColor(v, c));
+  if (preset) return preset[1];
+  const [r, g, b] = c.rgb || [Math.min(255, (c.r || 0) + (c.w || 0) + (c.a || 0)),
+    Math.min(255, (c.g || 0) + (c.w || 0) + (c.a || 0) / 2), Math.min(255, (c.b || 0) + (c.w || 0))];
+  return `rgb(${r},${g},${b})`;
+}
+
+/** Vorschau eines eigenen Effekts: harte Kanten fürs Zeigen, Verläufe fürs Überblenden. */
+function stepsGradient(steps) {
+  const total = steps.reduce((sum, st) => sum + Number(st.hold) + Number(st.fade), 0);
+  if (!steps.length || total <= 0) return '#20242d';
+  let at = 0;
+  const stops = [];
+  for (const st of steps) {
+    const css = colorCss(st.color);
+    stops.push(`${css} ${round((at / total) * 100, 2)}%`);
+    at += Number(st.hold);
+    stops.push(`${css} ${round((at / total) * 100, 2)}%`);
+    at += Number(st.fade);
+  }
+  if (Number(steps[steps.length - 1].fade)) stops.push(`${colorCss(steps[0].color)} 100%`);
+  return `linear-gradient(90deg,${stops.join(',')})`;
+}
+
 const FX_DEFAULTS = {
   rainbow: { period: 30, spread: 1, colors: [] },
   colorfade: { period: 20, spread: 0.5, colors: ['Warmweiß', 'Amber', 'Rot', 'Magenta'].map(colorNamed) },
@@ -573,7 +604,7 @@ function sceneBackground(scene) {
   return colors.length === 1 ? colors[0] : `linear-gradient(90deg,${colors.join(',')})`;
 }
 
-const fxLabels = (fx) => fx.map((f) => (f.slot === 'move' ? moveName(f) : EFFECTS[f.effect])).filter(Boolean);
+const fxLabels = (fx) => fx.map((f) => (f.slot === 'move' ? moveName(f) : fxName(f))).filter(Boolean);
 
 function sectionScenes() {
   const tiles = S.scenes.map((scene) => {
@@ -644,7 +675,7 @@ function groupState(ids) {
   const move = runProgram(touching('move'));
   const lit = ids.some((id) => ((L.preview[id] || {}).colors || []).some((c) => c !== '#000000'));
   if (!lit) return ['Aus', move && moveName(move)].filter(Boolean).join(' · ');
-  const parts = [chase && runName(chase), color && EFFECTS[color.effect], move && moveName(move)].filter(Boolean);
+  const parts = [chase && runName(chase), color && fxName(color), move && moveName(move)].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'An · ' + percent(levelOf(ids[0]) ?? 255);
 }
 
@@ -750,9 +781,18 @@ function whiteExtras(ids, chosen, list) {
   return h('details', { class: 'more' }, h('summary', {}, 'Weiß, Amber und UV einzeln'), ...extras);
 }
 
-function fxButton(effect, label, title, on, onclick) {
+function fxButton(effect, label, title, on, onclick, preview) {
+  const pv = h('i', { class: 'pv' });
+  if (preview) pv.style.background = preview;
   return h('button', { type: 'button', class: `fx fx-${effect}` + (on ? ' on' : ''), title, 'aria-pressed': on, onclick },
-    h('i', { class: 'pv' }), h('span', {}, label));
+    pv, h('span', {}, label));
+}
+
+/** Farbeffekt aus dem Baukasten starten (die Schritte werden mitgenommen). */
+function customFx(entry) {
+  const total = entry.steps.reduce((sum, st) => sum + st.hold + st.fade, 0);
+  return { effect: 'steps', steps: entry.steps, custom: entry.id, label: entry.name, period: round(Math.max(0.5, total), 2),
+    spread: 0, segments: true, brightness: 255, colors: [] };
 }
 
 function moveButton(id, label, on, onclick) {
@@ -763,12 +803,12 @@ function moveButton(id, label, on, onclick) {
 function colorFx(ids) {
   return reactive(() => {
     const p = fxView('color', ids);
-    if (p) return `${p.effect}|${JSON.stringify(p.colors)}`;
-    return touchedBy('color', ids) ? 'part' : 'off';
+    if (p) return `${p.effect}|${p.custom || ''}|${JSON.stringify(p.colors)}|${S.rev}`;
+    return (touchedBy('color', ids) ? 'part' : 'off') + S.rev;
   }, (local) => {
     const run = fxRun('color', ids);
     const p = fxView('color', ids);
-    const active = p ? p.effect : touchedBy('color', ids) ? null : 'off';
+    const active = p ? (p.effect === 'steps' ? 'custom:' + p.custom : p.effect) : touchedBy('color', ids) ? null : 'off';
     const parts = [h('div', { class: 'fxbuttons' },
       fxButton('off', 'Aus', 'Effekt beenden, die Farben bleiben stehen', active === 'off', () => startFx('color', ids, null)),
       Object.entries(EFFECTS).map(([effect, label]) => fxButton(effect, label, EFFECT_HINTS[effect], active === effect, () => {
@@ -777,7 +817,13 @@ function colorFx(ids) {
         const base = FX_DEFAULTS[effect];
         const colors = old && old.colors && old.colors.length ? old.colors : base.colors;
         startFx('color', ids, { effect, period: base.period, spread: base.spread, segments: true, brightness: 255, colors }, run);
-      })))];
+      })),
+      S.colorfx.map((entry) => fxButton('steps', entry.name, 'Eigener Effekt', active === 'custom:' + entry.id, () => {
+        if (active === 'custom:' + entry.id) return;
+        startFx('color', ids, customFx(entry), run);
+      }, stepsGradient(entry.steps))),
+      h('button', { type: 'button', class: 'fx fx-new', title: 'Eigenen Farbeffekt bauen', onclick: () => colorfxDialog(null, ids) },
+        h('i', { class: 'pv' }, '+'), h('span', {}, 'Eigener …')))];
     if (active === null) parts.push(hint('Ein Teil der gewählten Lichter läuft schon in einem Effekt. Wähle einen Effekt für alle oder „Aus“.'));
     if (p) {
       const view = () => fxView('color', ids);
@@ -788,10 +834,76 @@ function colorFx(ids) {
         slider('Verteilung', { min: 0, max: 100, step: 5, format: (v) => (Number(v) === 0 ? 'gleich' : v + ' %') },
           () => view() && Math.round(view().spread * 100), (v) => updateFx('color', ids, { spread: v / 100 }), local),
         hint('Tempo: nach rechts schneller, die Zahl ist die Dauer einer Runde. Verteilung: bei „gleich“ zeigen alle Lichter dieselbe Farbe, mehr Prozent verteilt die Farben wie eine Welle.'));
-      if (p.effect !== 'rainbow') parts.push(effectColors(ids, p));
+      const entry = p.effect === 'steps' && S.colorfx.find((e) => e.id === p.custom);
+      if (entry) parts.push(h('div', { class: 'row' }, button('Effekt bearbeiten', () => colorfxDialog(entry, ids), 'small')));
+      else if (p.effect !== 'rainbow' && p.effect !== 'steps') parts.push(effectColors(ids, p));
     }
     return parts;
   });
+}
+
+/** Baukasten: einen eigenen Farbeffekt aus Schritten zusammenstellen. */
+function colorfxDialog(entry, ids) {
+  const draft = entry ? structuredCopy(entry) : {
+    name: '', steps: [
+      { color: colorNamed('Rot'), hold: 1, fade: 1 },
+      { color: colorNamed('Blau'), hold: 1, fade: 1 }],
+  };
+  const body = h('div');
+  const draw = () => {
+    const swap = (i, j) => { [draft.steps[i], draft.steps[j]] = [draft.steps[j], draft.steps[i]]; draw(); };
+    const total = draft.steps.reduce((sum, st) => sum + Number(st.hold) + Number(st.fade), 0);
+    const strip = h('div', { class: 'stepsbar' });
+    strip.style.background = stepsGradient(draft.steps);
+    const updateStrip = () => { strip.style.background = stepsGradient(draft.steps); };
+    const timeInput = (st, key) => {
+      const el = numberInput(st, key, 0, 600, 0.05);
+      el.addEventListener('input', updateStrip);
+      return el;
+    };
+    body.replaceChildren(
+      field('Name', textInput(draft, 'name', { placeholder: 'z. B. Feuer' })),
+      h('h2', {}, 'Schritte'),
+      hint('Jeder Schritt zeigt eine Farbe eine Weile und blendet dann zur nächsten. Überblenden 0 heißt: hart umschalten. „Aus“ macht kurz dunkel, gut für Blitze. Nach dem letzten Schritt geht es von vorn los.'),
+      strip,
+      ...draft.steps.map((st, i) => h('div', { class: 'card step' },
+        h('div', { class: 'row' }, h('span', { class: 'num' }, i + 1),
+          h('div', { class: 'swatches small' }, STEP_COLORS.map(([name, css, value]) =>
+            swatch(name, css, sameColor(st.color, value), () => { st.color = value; draw(); })),
+          h('label', { class: 'swatch custom' + (STEP_COLORS.some(([, , v]) => sameColor(v, st.color)) ? '' : ' on'), title: 'Eigene Farbe wählen' },
+            h('input', { type: 'color', value: '#ff8800', 'aria-label': 'Eigene Farbe', onchange: (e) => { st.color = hexColor(e.target.value); draw(); } }),
+            h('span', { class: 'label' }, 'Eigene')))),
+        h('div', { class: 'row sentence' },
+          h('label', {}, h('span', {}, 'zeigen'), h('span', {}, timeInput(st, 'hold'), ' s')),
+          h('label', {}, h('span', {}, 'überblenden'), h('span', {}, timeInput(st, 'fade'), ' s')),
+          h('span', { class: 'moves' },
+            h('button', { type: 'button', class: 'small', disabled: i === 0, 'aria-label': 'nach oben', onclick: () => swap(i, i - 1) }, '↑'),
+            h('button', { type: 'button', class: 'small', disabled: i === draft.steps.length - 1, 'aria-label': 'nach unten', onclick: () => swap(i, i + 1) }, '↓'),
+            h('button', { type: 'button', class: 'small', disabled: draft.steps.length === 1, 'aria-label': 'entfernen', onclick: () => { draft.steps.splice(i, 1); draw(); } }, '✕'))))),
+      h('div', { class: 'row' },
+        button('+ Schritt', () => {
+          const last = draft.steps[draft.steps.length - 1];
+          if (draft.steps.length < 32) draft.steps.push({ color: colorNamed('Kaltweiß'), hold: last ? last.hold : 1, fade: last ? last.fade : 0 });
+          draw();
+        })),
+      hint(`Eine Runde dauert ${duration(total)}. Das Tempo stellst du danach wie bei den anderen Effekten ein.`));
+  };
+  draw();
+  const save = async (start) => {
+    const steps = draft.steps.map((st) => ({ color: st.color, hold: Number(st.hold), fade: Number(st.fade) }));
+    const result = await act('colorfx.save', { colorfx: { id: draft.id, name: draft.name, steps } });
+    if (!result) return;
+    const saved = S.colorfx.find((e) => e.id === result.id) || { id: result.id, name: draft.name, steps };
+    const run = fxRun('color', ids);
+    const p = runProgram(run);
+    if (start || (p && p.effect === 'steps' && p.custom === saved.id)) await startFx('color', ids, customFx(saved), run);
+    closeDialog();
+  };
+  openDialog(entry ? 'Eigenen Effekt ändern' : 'Eigener Farbeffekt', [body], [
+    entry ? confirmButton('Löschen', () => submit('colorfx.delete', { id: entry.id })) : null,
+    button('Speichern', () => save(false)),
+    button('Speichern & Start', () => save(true), 'primary'),
+  ].filter(Boolean));
 }
 
 function effectColors(ids, p) {
@@ -1347,7 +1459,7 @@ function describe(p) {
     const total = p.steps.reduce((sum, s) => sum + s.hold + s.fade, 0);
     return `${p.steps.length} ${p.steps.length === 1 ? 'Stimmung' : 'Stimmungen'} · eine Runde ${duration(total)}`;
   }
-  if (p.kind === 'effect') return `${EFFECTS[p.effect]} · ${p.devices.length} Geräte · ${duration(p.period)}`;
+  if (p.kind === 'effect') return `${fxName(p)} · ${p.devices.length} Geräte · ${duration(p.period)}`;
   return `${SHAPES[p.shape]} · ${p.devices.length} Moving Heads · ${duration(p.period)}`;
 }
 
@@ -1642,7 +1754,8 @@ function viewSetup() {
       conflicts.length ? h('div', { class: 'card warning' }, 'Adressbereiche überschneiden sich: ' + conflicts.join(', ')
         + '. Das ist nur richtig, wenn diese Geräte immer dasselbe tun sollen.') : null,
       [...S.devices].sort((a, b) => a.address - b.address).map(deviceCard),
-      h('div', { class: 'row' }, button('+ Gerät hinzufügen', () => deviceDialog(null), 'primary'))),
+      h('div', { class: 'row' }, button('+ Gerät hinzufügen', () => deviceDialog(null), 'primary'),
+        button('Neues Rig …', rigDialog))),
     h('section', { class: 'sec' },
       h('h2', {}, 'Gruppen'),
       hint('Gruppen erscheinen unter „Licht“ als Kacheln. Ein Gerät darf in mehreren Gruppen sein.'),
@@ -1693,6 +1806,91 @@ function defaultGroup(kind) {
   if (kind === 'hazer') return '';
   const g = S.groups.find((x) => x.devices.some((id) => (device(id) || {}).kind === kind));
   return g ? g.id : 'new';
+}
+
+const channelCount = (n) => `${n} ${n === 1 ? 'Kanal' : 'Kanäle'}`;
+
+/** Adressen wie auf dem Server: der Reihe nach, mit tidy auf glatten Zehnern (1, 11, 21 …). */
+function rigPlan(rows, tidy) {
+  const plan = [];
+  let address = 1;
+  for (const row of rows) {
+    const profile = profileById(row.profile);
+    const mode = profile && (profile.modes.find((m) => m.name === row.mode) || profile.modes[0]);
+    const count = Math.max(0, Math.min(128, Math.round(Number(row.count) || 0)));
+    if (!mode || !count) continue;
+    const size = mode.channels.length;
+    let first = 0;
+    let last = 0;
+    for (let i = 0; i < count; i++) {
+      if (tidy && address > 1) address = Math.floor((address - 2) / 10 + 1) * 10 + 1;
+      if (!i) first = address;
+      last = address;
+      address += size;
+    }
+    plan.push({ profile, mode, count, first, last, end: address - 1 });
+  }
+  return plan;
+}
+
+/** Neues Rig: Geräte und Anzahl wählen, Adressen werden vergeben, der Rest fängt neu an. */
+function rigDialog() {
+  const order = ['par', 'bar', 'movinghead', 'hazer', 'other'];
+  const rank = (p) => (order.includes(p.type) ? order.indexOf(p.type) : order.length);
+  const rows = [...S.profiles].sort((a, b) => rank(a) - rank(b)).map((p) => {
+    const used = S.devices.filter((d) => d.profile === p.id);
+    return { profile: p.id, mode: used.length ? used[0].mode : p.modes[0].name, count: used.length };
+  });
+  const draft = { tidy: true };
+  const body = h('div');
+  const summary = h('div');
+  const updateSummary = () => {
+    const plan = rigPlan(rows, draft.tidy);
+    const end = plan.length ? plan[plan.length - 1].end : 0;
+    const total = plan.reduce((sum, x) => sum + x.count, 0);
+    summary.replaceChildren(
+      plan.length ? h('div', { class: 'card' }, plan.map((x) => h('div', { class: 'hint' },
+        `${x.count} × ${x.profile.name} (${channelCount(x.mode.channels.length)}): Adresse ${x.first}`
+        + (x.count > 1 ? ` bis ${x.last}` : '')))) : hint('Noch keine Geräte gewählt.'),
+      end > 512 ? h('div', { class: 'card warning' }, `Das sind ${end} Kanäle, ein DMX-Anschluss hat nur 512. Weniger Geräte wählen, einen kleineren Modus nehmen oder glatte Adressen ausschalten.`)
+        : total ? hint(`${total} ${total === 1 ? 'Gerät' : 'Geräte'}, belegt Kanal 1 bis ${end}.`) : null);
+  };
+  const draw = () => {
+    body.replaceChildren(
+      hint('Wähle, welche Geräte du benutzt und wie viele davon. Die Adressen werden der Reihe nach vergeben, Gruppen und Beispiel-Stimmungen entstehen von selbst.'),
+      ...rows.map((row) => {
+        const profile = profileById(row.profile);
+        const count = numberInput(row, 'count', 0, 128);
+        count.addEventListener('input', updateSummary);
+        return h('div', { class: 'card rigrow' + (Number(row.count) > 0 ? ' on' : '') },
+          h('div', { class: 'grow' },
+            h('div', { class: 'title' }, `${profile.manufacturer} ${profile.name}`),
+            h('div', { class: 'hint' }, KINDS[profile.type] || 'Gerät'),
+            profile.modes.length > 1
+              ? select(profile.modes.map((m) => [m.name, `${m.name} (${channelCount(m.channels.length)})`]), row.mode,
+                (v) => { row.mode = v; updateSummary(); })
+              : h('div', { class: 'hint' }, channelCount(profile.modes[0].channels.length))),
+          h('label', { class: 'count' }, h('span', {}, 'Anzahl'), count));
+      }),
+      checkbox('Glatte Adressen (1, 11, 21 …), leichter am Gerät einzustellen', draft.tidy,
+        (on) => { draft.tidy = on; updateSummary(); }),
+      summary,
+      h('div', { class: 'card warning' }, 'Ein neues Rig ersetzt Geräte, Gruppen, Stimmungen, Abläufe, Zeitplan und Raum. '
+        + 'Anschluss-Einstellungen und eigene Farbeffekte bleiben. Die bisherige Konfiguration wird vorher gesichert.'),
+      hint('Ein Gerät, das hier fehlt, legst du zuerst unter „Geräteprofile“ an oder importierst es.'));
+    updateSummary();
+  };
+  draw();
+  openDialog('Neues Rig', [body], [
+    confirmButton('Neues Rig starten', async () => {
+      const devices = rows.filter((r) => Number(r.count) > 0)
+        .map((r) => ({ profile: r.profile, mode: r.mode, count: Number(r.count) }));
+      const result = await act('rig.new', { devices, tidy: draft.tidy });
+      if (!result) return;
+      closeDialog();
+      toast(`Neues Rig mit ${result.devices} Geräten. Die alte Konfiguration liegt als ${result.backup} im Ordner data.`);
+    }),
+  ]);
 }
 
 function deviceDialog(d) {

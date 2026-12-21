@@ -8,7 +8,8 @@ from pathlib import Path
 from .fixtures import atomic_write, clamp, to_int
 from .output import DRIVERS
 
-EFFECTS = ("rainbow", "colorfade", "runner", "pulse")
+EFFECTS = ("rainbow", "colorfade", "runner", "pulse", "steps")
+MAX_STEPS = 32
 SHAPES = ("circle", "eight", "line", "points")
 MAX_ITEMS = 200
 GROUP_NAMES = {"par": "PARs", "bar": "LED-Bars", "movinghead": "Moving Heads",
@@ -67,6 +68,29 @@ def clean_device(data, library):
             "invertPan": bool(data.get("invertPan")), "invertTilt": bool(data.get("invertTilt"))}
 
 
+def clean_steps(steps):
+    """Schritte eines eigenen Farbeffekts: Farbe, so lange zeigen, so lange zur nächsten blenden."""
+    out = [{"color": clean_color(s.get("color")),
+            "hold": round(to_float(s.get("hold"), 0, 600, 1), 2),
+            "fade": round(to_float(s.get("fade"), 0, 600, 0), 2)}
+           for s in (steps if isinstance(steps, list) else [])[:MAX_STEPS] if isinstance(s, dict)]
+    if not out:
+        raise ValueError("Ein eigener Effekt braucht mindestens einen Schritt")
+    if sum(s["hold"] + s["fade"] for s in out) < 0.1:
+        raise ValueError("Die Schritte brauchen zusammen mindestens 0,1 Sekunden")
+    return out
+
+
+def steps_duration(steps):
+    return sum(s["hold"] + s["fade"] for s in steps)
+
+
+def clean_colorfx(data):
+    """Ein eigener Farbeffekt aus dem Baukasten."""
+    return {"id": data.get("id") or new_id(), "name": _name(data),
+            "steps": clean_steps(data.get("steps"))}
+
+
 def clean_program(data, device_ids, scene_ids):
     kind = data.get("kind")
     out = {"id": data.get("id") or new_id(), "name": _name(data), "kind": kind}
@@ -85,9 +109,17 @@ def clean_program(data, device_ids, scene_ids):
         if data.get("effect") not in EFFECTS:
             raise ValueError("Unbekannter Effekt")
         out["effect"] = data["effect"]
-        out["colors"] = [clean_color(c) for c in data.get("colors", [])[:16]] \
-            or [clean_color({"r": 255}), clean_color({"b": 255})]
-        out["period"] = to_float(data.get("period"), 0.5, 600, 10)
+        if out["effect"] == "steps":
+            out["steps"] = clean_steps(data.get("steps"))
+            # Farben für Kacheln und Vorschau, die Schritte bestimmen den Ablauf
+            out["colors"] = [s["color"] for s in out["steps"]]
+            out["custom"] = str(data.get("custom") or "")[:20]
+            out["label"] = str(data.get("label") or "Eigener Effekt").strip()[:60]
+        else:
+            out["colors"] = [clean_color(c) for c in data.get("colors", [])[:16]] \
+                or [clean_color({"r": 255}), clean_color({"b": 255})]
+        default = steps_duration(out["steps"]) if out["effect"] == "steps" else 10
+        out["period"] = to_float(data.get("period"), 0.5, 600, default)
         out["brightness"] = to_int(data.get("brightness"), 0, 255, 255)
         out["spread"] = to_float(data.get("spread"), 0, 1, 1)
         out["segments"] = bool(data.get("segments"))
@@ -202,24 +234,71 @@ def clean_settings(data, current):
 
 # ---------------------------------------------------------------- Startkonfiguration
 
-def default_show():
-    """8 PARs, 4 BARbaras, 2 Moving Heads, 1 Hazer mit ein paar Beispielen."""
-    devices = []
+# Kürzel für Geräte-IDs und Namen je Geräteart
+RIG_NAMES = {"par": ("par", "PAR"), "bar": ("bar", "Bar"), "movinghead": ("mh", "MH"),
+             "hazer": ("hz", "Hazer"), "other": ("dev", "Gerät")}
+MAX_RIG = 128
 
-    def add(prefix, count, profile, mode, start, step):
-        for i in range(count):
-            devices.append({"id": "%s%d" % (prefix, i + 1),
-                            "name": "%s %d" % ({"par": "PAR", "bar": "Bar", "mh": "MH",
-                                                "hz": "Hazer"}[prefix], i + 1),
-                            "profile": profile, "mode": mode, "address": start + i * step,
+
+def build_rig(choices, library, tidy=True):
+    """Geräte für ein neues Rig: je Eintrag Profil, Modus und Anzahl.
+
+    Die Adressen werden der Reihe nach vergeben; mit tidy beginnt jedes Gerät auf einer
+    glatten Zehneradresse (1, 11, 21 ...), damit man sie am Gerät leicht einstellen kann.
+    """
+    devices, counters, address = [], {}, 1
+    for choice in choices if isinstance(choices, list) else []:
+        if not isinstance(choice, dict):
+            continue
+        count = to_int(choice.get("count"), 0, MAX_RIG)
+        if not count:
+            continue
+        profile = library.get(choice.get("profile"))
+        if not profile:
+            raise ValueError("Unbekanntes Geräteprofil")
+        modes = [m["name"] for m in profile["modes"]]
+        mode = choice.get("mode") if choice.get("mode") in modes else modes[0]
+        size = footprint(profile, mode)
+        prefix, label = RIG_NAMES.get(profile["type"], RIG_NAMES["other"])
+        for _ in range(count):
+            if len(devices) >= MAX_RIG:
+                raise ValueError("Höchstens %d Geräte" % MAX_RIG)
+            if tidy and address > 1:
+                address = ((address - 2) // 10 + 1) * 10 + 1
+            if address + size - 1 > 512:
+                raise ValueError("Die Geräte brauchen mehr als 512 DMX-Kanäle. Weniger Geräte "
+                                 "wählen, einen kleineren Modus nehmen oder glatte Adressen "
+                                 "ausschalten.")
+            counters[prefix] = counters.get(prefix, 0) + 1
+            devices.append({"id": "%s%d" % (prefix, counters[prefix]),
+                            "name": "%s %d" % (label, counters[prefix]),
+                            "profile": profile["id"], "mode": mode, "address": address,
                             "invertPan": False, "invertTilt": False})
+            address += size
+    if not devices:
+        raise ValueError("Bitte mindestens ein Gerät auswählen")
+    return devices
 
-    add("par", 8, "cameo-root-par-6", "9 Kanal", 1, 10)
-    add("bar", 4, "fun-generation-led-barbara-16", "24 Kanal", 101, 30)
-    add("mh", 2, "stairville-sonicpulse-mh-wash-1208", "19 Kanal", 251, 20)
-    add("hz", 1, "stairville-afh-600-dmx-hazer", "1 Kanal", 301, 1)
 
-    lights = [d["id"] for d in devices if d["id"].startswith(("par", "bar"))]
+def default_show(devices=None):
+    """Ohne Angabe 8 PARs, 4 BARbaras, 2 Moving Heads, 1 Hazer; dazu ein paar Beispiele."""
+    if devices is None:
+        devices = []
+
+        def add(prefix, count, profile, mode, start, step):
+            for i in range(count):
+                devices.append({"id": "%s%d" % (prefix, i + 1),
+                                "name": "%s %d" % ({"par": "PAR", "bar": "Bar", "mh": "MH",
+                                                    "hz": "Hazer"}[prefix], i + 1),
+                                "profile": profile, "mode": mode, "address": start + i * step,
+                                "invertPan": False, "invertTilt": False})
+
+        add("par", 8, "cameo-root-par-6", "9 Kanal", 1, 10)
+        add("bar", 4, "fun-generation-led-barbara-16", "24 Kanal", 101, 30)
+        add("mh", 2, "stairville-sonicpulse-mh-wash-1208", "19 Kanal", 251, 20)
+        add("hz", 1, "stairville-afh-600-dmx-hazer", "1 Kanal", 301, 1)
+
+    lights = [d["id"] for d in devices if d["id"].startswith(("par", "bar", "dev"))]
 
     warm = {"w": 180, "a": 255, "rgb": [255, 140, 45]}
     blue = {"b": 255}
@@ -233,19 +312,38 @@ def default_show():
              "segments": True, "brightness": 255, "colors": []}, **settings)}
 
     scenes = [
-        {"id": "warm", "name": "Warmweiß", "fade": 3, "colors": {"par": warm, "bar": warm}},
-        {"id": "blue", "name": "Abendblau", "fade": 3, "colors": {"par": blue, "bar": magenta}},
-        {"id": "sunset", "name": "Sunset", "fade": 3, "colors": {"par": amber, "bar": red}},
-        {"id": "rainbow", "name": "Regenbogen", "fade": 3, "colors": {"par": warm, "bar": warm},
+        {"id": "warm", "name": "Warmweiß", "fade": 3,
+         "colors": {"par": warm, "bar": warm, "dev": warm}},
+        {"id": "blue", "name": "Abendblau", "fade": 3,
+         "colors": {"par": blue, "bar": magenta, "dev": blue}},
+        {"id": "sunset", "name": "Sunset", "fade": 3,
+         "colors": {"par": amber, "bar": red, "dev": amber}},
+        {"id": "rainbow", "name": "Regenbogen", "fade": 3,
+         "colors": {"par": warm, "bar": warm, "dev": warm},
          "fx": [effect("rainbow", period=40, spread=1)]},
-        {"id": "glow", "name": "Farbspiel warm", "fade": 3, "colors": {"par": amber, "bar": red},
+        {"id": "glow", "name": "Farbspiel warm", "fade": 3,
+         "colors": {"par": amber, "bar": red, "dev": amber},
          "fx": [effect("colorfade", period=30, spread=0.5, colors=[warm, amber, red, magenta])]},
+    ]
+    colorfx = [
+        {"id": "fire", "name": "Feuer", "steps": [
+            {"color": {"r": 255}, "hold": 0.2, "fade": 0.4},
+            {"color": {"r": 255, "g": 90}, "hold": 0.1, "fade": 0.3},
+            {"color": amber, "hold": 0.3, "fade": 0.5},
+            {"color": {"r": 160}, "hold": 0, "fade": 0.4}]},
+        {"id": "flash", "name": "Blitze", "steps": [
+            {"color": {"b": 60}, "hold": 1.5, "fade": 0},
+            {"color": {"r": 255, "g": 255, "b": 255, "w": 255}, "hold": 0.08, "fade": 0},
+            {"color": {"b": 60}, "hold": 0.12, "fade": 0},
+            {"color": {"r": 255, "g": 255, "b": 255, "w": 255}, "hold": 0.06, "fade": 0.3},
+            {"color": {"b": 60}, "hold": 2.5, "fade": 0}]},
     ]
     programs = [
         {"id": "ambient", "name": "Stimmungen im Wechsel", "kind": "chase",
          "steps": [{"scene": s["id"], "hold": 20, "fade": 8} for s in scenes[:3]]},
     ]
     return {"devices": devices, "groups": [], "scenes": scenes, "programs": programs,
+            "colorfx": colorfx,
             "schedules": [], "waypoints": {}, "stage": default_stage(),
             "settings": {"driver": "auto", "devicePath": "", "restore": True,
                          "hazerAutoOff": 180,
@@ -273,6 +371,9 @@ class Store:
                     self.show["groups"] = groups_by_kind(self.show["devices"], library)
                 if not isinstance(self.show.get("waypoints"), dict):
                     self.show["waypoints"] = {}
+                # Ältere Konfigurationen kannten noch keine eigenen Farbeffekte
+                if not isinstance(self.show.get("colorfx"), list):
+                    self.show["colorfx"] = [clean_colorfx(e) for e in default_show()["colorfx"]]
                 self.show["stage"] = clean_stage(self.show.get("stage"),
                                                  [d["id"] for d in self.show["devices"]])
             except (ValueError, TypeError, AttributeError) as e:
@@ -284,20 +385,42 @@ class Store:
             self.show = self._initial()
             self.save()
 
-    def _initial(self):
-        show = default_show()
+    def _initial(self, devices=None):
+        show = default_show(devices)
         # Beispielszenen erst hier in Kanalwerte umrechnen
         from .engine import scene_values
         device_ids = [d["id"] for d in show["devices"]]
+        scenes = []
         for scene in show["scenes"]:
             colors = scene.pop("colors")
             scene["values"] = scene_values(show["devices"], self.library, colors)
+            if not scene["values"]:
+                continue  # ein Rig ohne Farblichter braucht keine Farbstimmungen
             scene["fx"] = [dict(e, program=clean_program(e["program"], device_ids, []))
-                           for e in scene.get("fx", [])]
-        show["programs"] = [clean_program(p, device_ids, [s["id"] for s in show["scenes"]])
-                            for p in show["programs"]]
+                           for e in scene.get("fx", []) if e["program"]["devices"]]
+            scenes.append(scene)
+        show["scenes"] = scenes
+        scene_ids = [s["id"] for s in scenes]
+        show["programs"] = [clean_program(p, device_ids, scene_ids) for p in show["programs"]
+                            if all(st["scene"] in scene_ids for st in p.get("steps", []))]
         show["groups"] = groups_by_kind(show["devices"], self.library)
+        show["colorfx"] = [clean_colorfx(e) for e in show["colorfx"]]
         return show
+
+    def new_rig(self, devices):
+        """Fängt mit diesen Geräten neu an; Einstellungen und eigene Farbeffekte bleiben.
+
+        Die bisherige Konfiguration wird vorher als Sicherung neben show.json abgelegt.
+        """
+        show = self._initial(devices)
+        show["settings"] = self.show["settings"]
+        show["colorfx"] = self.show.get("colorfx", show["colorfx"])
+        backup = self.dir / ("show.json.vorher-%s" % time.strftime("%Y%m%d-%H%M%S"))
+        if self.show_path.exists():
+            backup.write_bytes(self.show_path.read_bytes())
+        self.show = show
+        self.save()
+        return backup.name
 
     def save(self):
         atomic_write(self.show_path, self.show)

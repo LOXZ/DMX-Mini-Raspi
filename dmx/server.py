@@ -12,8 +12,9 @@ from .engine import FLASH_KINDS, Engine
 from .fixtures import CHANNEL_TYPES, DEVICE_TYPES, Library, to_int, validate_profile
 from .importers import import_profile
 from .output import Output
-from .store import (GROUP_NAMES, Store, clean_color, clean_device, clean_group, clean_program,
-                    clean_schedule, clean_settings, clean_stage, footprint, new_id, to_float)
+from .store import (GROUP_NAMES, Store, build_rig, clean_color, clean_colorfx, clean_device,
+                    clean_group, clean_program, clean_schedule, clean_settings, clean_stage,
+                    footprint, new_id, to_float)
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_BODY = 4 * 1024 * 1024
@@ -116,6 +117,7 @@ class App:
                        "fx": [{"slot": e["slot"], "effect": e["program"].get("effect"),
                                "shape": e["program"].get("shape"),
                                "angle": e["program"].get("angle", 0),
+                               "label": e["program"].get("label"),
                                "colors": [_hex(c) for c in e["program"].get("colors") or []][:8]}
                               for e in s.get("fx") or []]}
                       for s in show["scenes"]]
@@ -137,7 +139,7 @@ class App:
                 "rev": self.rev, "profiles": self.library.list(), "devices": devices,
                 "groups": groups, "scenes": scenes, "programs": show["programs"],
                 "schedules": show["schedules"], "settings": show["settings"],
-                "waypoints": show["waypoints"],
+                "waypoints": show["waypoints"], "colorfx": show["colorfx"],
                 "stage": clean_stage(show["stage"], existing),
                 "warnings": [w for w in [self.store.warning] + self.library.errors if w],
                 "channelTypes": CHANNEL_TYPES, "deviceTypes": DEVICE_TYPES}))
@@ -304,6 +306,23 @@ class App:
 
     def do_scene_delete(self, p):
         self.store.delete("scenes", p.get("id"))
+        self._changed()
+
+    def do_rig_new(self, p):
+        devices = build_rig(p.get("devices"), self.library, tidy=p.get("tidy", True) is not False)
+        self.engine.all_off()
+        backup = self.store.new_rig(devices)
+        self._changed()
+        return {"devices": len(devices), "backup": backup}
+
+    def do_colorfx_save(self, p):
+        entry = clean_colorfx(p.get("colorfx") or {})
+        self.store.put("colorfx", entry)
+        self._changed()
+        return {"id": entry["id"]}
+
+    def do_colorfx_delete(self, p):
+        self.store.delete("colorfx", p.get("id"))
         self._changed()
 
     def do_program_save(self, p):

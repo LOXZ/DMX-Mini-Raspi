@@ -200,6 +200,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 14px 14px 110px; }
 .fx-runner .pv { background: #12151c; }
 .fx-runner .pv::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; border-radius: 8px; background: linear-gradient(90deg, transparent, #4cd2ff, transparent); animation: run 1.6s linear infinite; }
 .fx-pulse .pv { background: #ff4080; animation: pulse 2s ease-in-out infinite; }
+.fx-steps .pv { background-size: 100% 100%; }
+.fx-new { border-style: dashed; color: var(--dim); }
+.fx-new .pv { background: none; height: 16px; line-height: 16px; font-style: normal; font-size: 20px; text-align: center; }
+.stepsbar { height: 22px; border-radius: 11px; margin: 4px 0 12px; border: 1px solid #2a2f3a; }
+.step .swatches.small { flex: 1; }
 @keyframes hue { to { filter: hue-rotate(360deg); } }
 @keyframes fade { 0%, 100% { background: #ffa040; } 33% { background: #ff3060; } 66% { background: #a040ff; } }
 @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
@@ -326,4 +331,19 @@ button.active { outline: 2px solid var(--accent, #3b6cff); }
   .stage { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
   .stageview { position: sticky; top: calc(var(--header, 120px) + 12px); }
   .view3d { height: calc(100vh - var(--header, 120px) - 150px); min-height: 360px; }
+}
+
+.rigrow { display: flex; align-items: center; gap: 12px; }
+.rigrow:not(.on) { opacity: .72; }
+.rigrow select { margin-top: 6px; max-width: 100%; }
+.rigrow .count { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--dim); }
+.rigrow .count input { width: 72px; }
+
+/* Baukasten: Farbauswahl je Schritt kompakt, auf dem Handy die Nummer über die Farben */
+.step .swatches.small { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px 2px; margin-bottom: 0; }
+.step .swatches.small .dot { width: 26px; height: 26px; }
+.step .swatches.small .label { font-size: 10px; }
+@media (max-width: 600px) {
+  .step > .row:first-child:has(.swatches) { flex-wrap: wrap; }
+  .step > .row:first-child:has(.swatches) .swatches { flex-basis: 100%; }
 }

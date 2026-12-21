@@ -78,6 +78,20 @@ class Model:
                 values[key] = 0
 
 
+def step_colors(steps, phase):
+    """Farbe eines eigenen Effekts an einer Stelle der Runde (0-1): von, nach, Anteil."""
+    total = sum(st["hold"] + st["fade"] for st in steps)
+    pos = (phase % 1) * total
+    for i, st in enumerate(steps):
+        if pos < st["hold"]:
+            return st["color"], st["color"], 0.0
+        pos -= st["hold"]
+        if pos < st["fade"]:
+            return st["color"], steps[(i + 1) % len(steps)]["color"], pos / st["fade"]
+        pos -= st["fade"]
+    return steps[0]["color"], steps[0]["color"], 0.0  # nur durch Rundung am Ende der Runde
+
+
 def position(values, coarse, fine):
     if not coarse:
         return 0.5
@@ -549,11 +563,14 @@ class Engine:
             if kind == "rainbow":
                 r, g, b = colorsys.hsv_to_rgb(phase % 1, 1, 1)
                 color = {"r": r * 255, "g": g * 255, "b": b * 255}
-            elif kind == "colorfade":
-                pos = (phase % 1) * len(colors)
-                first = colors[int(pos) % len(colors)]
-                second = colors[(int(pos) + 1) % len(colors)]
-                f = pos - int(pos)
+            elif kind in ("colorfade", "steps"):
+                if kind == "steps":
+                    first, second, f = step_colors(program["steps"], phase)
+                else:
+                    pos = (phase % 1) * len(colors)
+                    first = colors[int(pos) % len(colors)]
+                    second = colors[(int(pos) + 1) % len(colors)]
+                    f = pos - int(pos)
                 heads = model.heads.values() if head is None else [model.heads[head]]
                 # Erst je Gerät mischen, dann überblenden, damit Ersatzfarben stimmen
                 for keys in heads:
