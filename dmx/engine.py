@@ -557,7 +557,11 @@ class Engine:
                 segments.append((model, None))
         count = len(segments)
         colors, kind = program["colors"], program["effect"]
-        for i, (model, head) in enumerate(segments):
+        direction = program.get("direction", "forward")
+        # Rückwärts zählt von hinten, hin und her wechselt nach jeder Runde die Richtung
+        mirrored = direction == "backward" or direction == "bounce" and math.floor(t) % 2 == 1
+        for n, (model, head) in enumerate(segments):
+            i = count - 1 - n if mirrored else n
             phase = t - program["spread"] * i / count
             level = 1.0
             if kind == "rainbow":

@@ -11,6 +11,7 @@ from .output import DRIVERS
 EFFECTS = ("rainbow", "colorfade", "runner", "pulse", "steps")
 MAX_STEPS = 32
 SHAPES = ("circle", "eight", "line", "points")
+DIRECTIONS = ("forward", "backward", "bounce")
 MAX_ITEMS = 200
 GROUP_NAMES = {"par": "PARs", "bar": "LED-Bars", "movinghead": "Moving Heads",
                "other": "Weitere Geräte"}
@@ -88,7 +89,11 @@ def steps_duration(steps):
 def clean_colorfx(data):
     """Ein eigener Farbeffekt aus dem Baukasten."""
     return {"id": data.get("id") or new_id(), "name": _name(data),
-            "steps": clean_steps(data.get("steps"))}
+            "steps": clean_steps(data.get("steps")),
+            # Vorschlag, mit dem der Effekt startet; in der Bedienung frei änderbar
+            "spread": round(to_float(data.get("spread"), 0, 1, 0), 2),
+            "direction": data.get("direction") if data.get("direction") in DIRECTIONS
+            else "forward"}
 
 
 def clean_program(data, device_ids, scene_ids):
@@ -123,6 +128,8 @@ def clean_program(data, device_ids, scene_ids):
         out["brightness"] = to_int(data.get("brightness"), 0, 255, 255)
         out["spread"] = to_float(data.get("spread"), 0, 1, 1)
         out["segments"] = bool(data.get("segments"))
+        out["direction"] = data.get("direction") if data.get("direction") in DIRECTIONS \
+            else "forward"
     elif kind == "move":
         if data.get("shape") not in SHAPES:
             raise ValueError("Unbekannte Bewegungsform")

@@ -315,6 +315,29 @@ class EngineTests(Base):
         self.step(1.25)  # doppeltes Tempo: die Stelle in der Runde bleibt, es geht schneller weiter
         self.assertEqual(self.channels(101, 3), [0, 0, 255])
 
+    def test_direction_of_a_chase(self):
+        pars = ["par%d" % i for i in range(1, 5)]
+        steps = [{"color": {"r": 255}, "hold": 1, "fade": 0}, {"color": {}, "hold": 3, "fade": 0}]
+
+        def lit_sequence(direction):
+            self.engine.fx_off(pars, "color")
+            # eigener Name, sonst macht der Effekt an der bisherigen Stelle der Runde weiter
+            self.fx(direction, "color", pars, effect="steps", steps=steps, spread=1, period=4,
+                    direction=direction)
+            seen = []
+            for _ in range(8):
+                self.step(0.5 if not seen else 1)
+                seen.append([p for p, a in zip(pars, (1, 11, 21, 31))
+                             if self.channels(a + 2, 1) == [255]])  # Rot ist Kanal 3
+            return [s[0] if len(s) == 1 else s for s in seen]
+
+        self.assertEqual(lit_sequence("forward"), pars + pars)
+        self.assertEqual(lit_sequence("backward"), pars[::-1] + pars[::-1])
+        self.assertEqual(lit_sequence("bounce"), pars + pars[::-1])
+        self.assertEqual(clean_program({"name": "x", "kind": "effect", "effect": "runner",
+                                        "devices": [PAR], "direction": "quer"},
+                                       [PAR], [])["direction"], "forward")
+
     def test_colorfx_validation(self):
         entry = clean_colorfx({"name": " Blitz ", "steps": [{"color": {"r": 300}, "hold": 2.5},
                                                              {"color": {}, "hold": -1, "fade": 9999}]})

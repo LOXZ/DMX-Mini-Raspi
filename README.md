@@ -126,14 +126,24 @@ Auf dem Handy liegen die Bereiche als Leiste am unteren Rand:
 
 <img src="docs/bilder/03-handy.jpg" alt="Seite Licht auf dem Handy mit Stimmungen und der Leiste am unteren Rand" width="320">
 
-**Eigene Farbeffekte** baust du unter **Licht → Farbeffekt → Eigener …** aus Schritten: Jeder
-Schritt hat eine Farbe, eine Zeit zum Zeigen und eine Zeit zum Überblenden in den nächsten
-Schritt. Überblenden 0 schaltet hart um, die Farbe „Aus“ macht kurz dunkel (gut für Blitze). Nach
-dem letzten Schritt geht es von vorn los. Der Streifen oben zeigt die ganze Runde. Der fertige
-Effekt bekommt eine eigene Kachel neben Regenbogen und Co., Tempo und Verteilung stellst du dort
-ein wie bei den anderen Effekten. „Effekt bearbeiten“ ändert oder löscht ihn. Als Beispiele sind
-„Feuer“ und „Blitze“ dabei. Eine Stimmung merkt sich den Effekt so, wie er beim Speichern war;
-spätere Änderungen am Effekt ändern gespeicherte Stimmungen nicht.
+**Eigene Farbeffekte** baust du unter **Licht → Farbeffekt → Eigener …**:
+
+- **Vorlage** wählen, zum Beispiel Lauflicht, Hin und her, Mit Schweif, Zwei Farben, Blinken oder
+  Farbwelle. Die Vorlage passt sich an die Zahl der gewählten Lichter an.
+- Die **Vorschau** zeigt bewegt, wie der Effekt über deine Lichter läuft. LED-Bars zählen dabei je
+  Segment als eigenes Licht.
+- **Richtung** (vorwärts, rückwärts, hin und her) und **Verteilung** (100 % = einmal über alle
+  Lichter, „alle gleich“ = überall dasselbe) gelten für den ganzen Effekt.
+- Die **Zeitleiste** zeigt die Schritte, die Breite eines Abschnitts ist seine Dauer. Einen
+  Abschnitt antippen, dann Farbe, Dauer und den Übergang zum nächsten Schritt wählen (hart
+  umschalten oder weich überblenden). Die Farbe „Aus“ macht dunkel, so entstehen Lauflichter und
+  Blitze.
+
+Der fertige Effekt bekommt eine eigene Kachel neben Regenbogen und Co. Tempo, Verteilung und
+Richtung lassen sich dort auch während er läuft ändern, „Effekt bearbeiten“ ändert oder löscht ihn.
+Als Beispiele sind „Feuer“ und „Blitze“ dabei. Eine Stimmung merkt sich den Effekt so, wie er beim
+Speichern war; spätere Änderungen am Effekt ändern gespeicherte Stimmungen nicht. Die Richtung
+gibt es auch für die fertigen Effekte.
 
 **Raum** zeigt alles in 3D: Wände, Geräte, Lichtkegel und Lichtflecken, so wie der Controller
 gerade ausgibt, also auch laufende Effekte, Abläufe und Bewegungen. Nebel macht die Lichtkegel
