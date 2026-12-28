@@ -78,6 +78,20 @@ class Model:
                 values[key] = 0
 
 
+def step_colors(steps, phase):
+    """Farbe eines eigenen Effekts an einer Stelle der Runde (0-1): von, nach, Anteil."""
+    total = sum(st["hold"] + st["fade"] for st in steps)
+    pos = (phase % 1) * total
+    for i, st in enumerate(steps):
+        if pos < st["hold"]:
+            return st["color"], st["color"], 0.0
+        pos -= st["hold"]
+        if pos < st["fade"]:
+            return st["color"], steps[(i + 1) % len(steps)]["color"], pos / st["fade"]
+        pos -= st["fade"]
+    return steps[0]["color"], steps[0]["color"], 0.0  # nur durch Rundung am Ende der Runde
+
+
 def position(values, coarse, fine):
     if not coarse:
         return 0.5
@@ -543,17 +557,24 @@ class Engine:
                 segments.append((model, None))
         count = len(segments)
         colors, kind = program["colors"], program["effect"]
-        for i, (model, head) in enumerate(segments):
+        direction = program.get("direction", "forward")
+        # Rückwärts zählt von hinten, hin und her wechselt nach jeder Runde die Richtung
+        mirrored = direction == "backward" or direction == "bounce" and math.floor(t) % 2 == 1
+        for n, (model, head) in enumerate(segments):
+            i = count - 1 - n if mirrored else n
             phase = t - program["spread"] * i / count
             level = 1.0
             if kind == "rainbow":
                 r, g, b = colorsys.hsv_to_rgb(phase % 1, 1, 1)
                 color = {"r": r * 255, "g": g * 255, "b": b * 255}
-            elif kind == "colorfade":
-                pos = (phase % 1) * len(colors)
-                first = colors[int(pos) % len(colors)]
-                second = colors[(int(pos) + 1) % len(colors)]
-                f = pos - int(pos)
+            elif kind in ("colorfade", "steps"):
+                if kind == "steps":
+                    first, second, f = step_colors(program["steps"], phase)
+                else:
+                    pos = (phase % 1) * len(colors)
+                    first = colors[int(pos) % len(colors)]
+                    second = colors[(int(pos) + 1) % len(colors)]
+                    f = pos - int(pos)
                 heads = model.heads.values() if head is None else [model.heads[head]]
                 # Erst je Gerät mischen, dann überblenden, damit Ersatzfarben stimmen
                 for keys in heads:

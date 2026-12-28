@@ -119,6 +119,37 @@ const EFFECT_HINTS = {
   rainbow: 'Alle Farben nacheinander', colorfade: 'Weich zwischen deinen Farben',
   runner: 'Ein Lichtpunkt wandert über die Geräte', pulse: 'Langsam heller und dunkler',
 };
+/** Name eines Farbeffekts; eigene Effekte tragen ihren Namen mit. */
+const fxName = (p) => (p.effect === 'steps' ? p.label || 'Eigener Effekt' : EFFECTS[p.effect]);
+const STEP_COLORS = [['Aus', '#000000', {}], ...COLORS];
+const sameColor = (a, b) => ['r', 'g', 'b', 'w', 'a', 'uv'].every((k) => (a[k] || 0) === (b[k] || 0));
+
+/** CSS-Farbe für eine Lichtfarbe: die Vorgabe, sonst die Ersatzfarbe oder RGB. */
+function colorCss(c) {
+  const preset = STEP_COLORS.find(([, , v]) => sameColor(v, c));
+  if (preset) return preset[1];
+  const [r, g, b] = c.rgb || [Math.min(255, (c.r || 0) + (c.w || 0) + (c.a || 0)),
+    Math.min(255, (c.g || 0) + (c.w || 0) + (c.a || 0) / 2), Math.min(255, (c.b || 0) + (c.w || 0))];
+  return `rgb(${r},${g},${b})`;
+}
+
+/** Vorschau eines eigenen Effekts: harte Kanten fürs Zeigen, Verläufe fürs Überblenden. */
+function stepsGradient(steps) {
+  const total = steps.reduce((sum, st) => sum + Number(st.hold) + Number(st.fade), 0);
+  if (!steps.length || total <= 0) return '#20242d';
+  let at = 0;
+  const stops = [];
+  for (const st of steps) {
+    const css = colorCss(st.color);
+    stops.push(`${css} ${round((at / total) * 100, 2)}%`);
+    at += Number(st.hold);
+    stops.push(`${css} ${round((at / total) * 100, 2)}%`);
+    at += Number(st.fade);
+  }
+  if (Number(steps[steps.length - 1].fade)) stops.push(`${colorCss(steps[0].color)} 100%`);
+  return `linear-gradient(90deg,${stops.join(',')})`;
+}
+
 const FX_DEFAULTS = {
   rainbow: { period: 30, spread: 1, colors: [] },
   colorfade: { period: 20, spread: 0.5, colors: ['Warmweiß', 'Amber', 'Rot', 'Magenta'].map(colorNamed) },
@@ -573,7 +604,7 @@ function sceneBackground(scene) {
   return colors.length === 1 ? colors[0] : `linear-gradient(90deg,${colors.join(',')})`;
 }
 
-const fxLabels = (fx) => fx.map((f) => (f.slot === 'move' ? moveName(f) : EFFECTS[f.effect])).filter(Boolean);
+const fxLabels = (fx) => fx.map((f) => (f.slot === 'move' ? moveName(f) : fxName(f))).filter(Boolean);
 
 function sectionScenes() {
   const tiles = S.scenes.map((scene) => {
@@ -644,7 +675,7 @@ function groupState(ids) {
   const move = runProgram(touching('move'));
   const lit = ids.some((id) => ((L.preview[id] || {}).colors || []).some((c) => c !== '#000000'));
   if (!lit) return ['Aus', move && moveName(move)].filter(Boolean).join(' · ');
-  const parts = [chase && runName(chase), color && EFFECTS[color.effect], move && moveName(move)].filter(Boolean);
+  const parts = [chase && runName(chase), color && fxName(color), move && moveName(move)].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'An · ' + percent(levelOf(ids[0]) ?? 255);
 }
 
@@ -750,9 +781,18 @@ function whiteExtras(ids, chosen, list) {
   return h('details', { class: 'more' }, h('summary', {}, 'Weiß, Amber und UV einzeln'), ...extras);
 }
 
-function fxButton(effect, label, title, on, onclick) {
+function fxButton(effect, label, title, on, onclick, preview) {
+  const pv = h('i', { class: 'pv' });
+  if (preview) pv.style.background = preview;
   return h('button', { type: 'button', class: `fx fx-${effect}` + (on ? ' on' : ''), title, 'aria-pressed': on, onclick },
-    h('i', { class: 'pv' }), h('span', {}, label));
+    pv, h('span', {}, label));
+}
+
+/** Farbeffekt aus dem Baukasten starten (die Schritte werden mitgenommen). */
+function customFx(entry) {
+  const total = entry.steps.reduce((sum, st) => sum + st.hold + st.fade, 0);
+  return { effect: 'steps', steps: entry.steps, custom: entry.id, label: entry.name, period: round(Math.max(0.5, total), 2),
+    spread: entry.spread ?? 0, direction: entry.direction || 'forward', segments: true, brightness: 255, colors: [] };
 }
 
 function moveButton(id, label, on, onclick) {
@@ -763,12 +803,12 @@ function moveButton(id, label, on, onclick) {
 function colorFx(ids) {
   return reactive(() => {
     const p = fxView('color', ids);
-    if (p) return `${p.effect}|${JSON.stringify(p.colors)}`;
-    return touchedBy('color', ids) ? 'part' : 'off';
+    if (p) return `${p.effect}|${p.custom || ''}|${p.direction}|${JSON.stringify(p.colors)}|${S.rev}`;
+    return (touchedBy('color', ids) ? 'part' : 'off') + S.rev;
   }, (local) => {
     const run = fxRun('color', ids);
     const p = fxView('color', ids);
-    const active = p ? p.effect : touchedBy('color', ids) ? null : 'off';
+    const active = p ? (p.effect === 'steps' ? 'custom:' + p.custom : p.effect) : touchedBy('color', ids) ? null : 'off';
     const parts = [h('div', { class: 'fxbuttons' },
       fxButton('off', 'Aus', 'Effekt beenden, die Farben bleiben stehen', active === 'off', () => startFx('color', ids, null)),
       Object.entries(EFFECTS).map(([effect, label]) => fxButton(effect, label, EFFECT_HINTS[effect], active === effect, () => {
@@ -777,7 +817,13 @@ function colorFx(ids) {
         const base = FX_DEFAULTS[effect];
         const colors = old && old.colors && old.colors.length ? old.colors : base.colors;
         startFx('color', ids, { effect, period: base.period, spread: base.spread, segments: true, brightness: 255, colors }, run);
-      })))];
+      })),
+      S.colorfx.map((entry) => fxButton('steps', entry.name, 'Eigener Effekt', active === 'custom:' + entry.id, () => {
+        if (active === 'custom:' + entry.id) return;
+        startFx('color', ids, customFx(entry), run);
+      }, stepsGradient(entry.steps))),
+      h('button', { type: 'button', class: 'fx fx-new', title: 'Eigenen Farbeffekt bauen', onclick: () => colorfxDialog(null, ids) },
+        h('i', { class: 'pv' }, '+'), h('span', {}, 'Eigener …')))];
     if (active === null) parts.push(hint('Ein Teil der gewählten Lichter läuft schon in einem Effekt. Wähle einen Effekt für alle oder „Aus“.'));
     if (p) {
       const view = () => fxView('color', ids);
@@ -787,11 +833,220 @@ function colorFx(ids) {
           (v) => updateFx('color', ids, { period: round(toPeriod(v, COLOR_SPEED), 2) }), local),
         slider('Verteilung', { min: 0, max: 100, step: 5, format: (v) => (Number(v) === 0 ? 'gleich' : v + ' %') },
           () => view() && Math.round(view().spread * 100), (v) => updateFx('color', ids, { spread: v / 100 }), local),
+        segmentCount(ids) > 1 ? field('Richtung', segmentedChoice(DIRECTIONS, p.direction || 'forward',
+          (v) => { updateFx('color', ids, { direction: v }); runUpdaters(); })) : null,
         hint('Tempo: nach rechts schneller, die Zahl ist die Dauer einer Runde. Verteilung: bei „gleich“ zeigen alle Lichter dieselbe Farbe, mehr Prozent verteilt die Farben wie eine Welle.'));
-      if (p.effect !== 'rainbow') parts.push(effectColors(ids, p));
+      const entry = p.effect === 'steps' && S.colorfx.find((e) => e.id === p.custom);
+      if (entry) parts.push(h('div', { class: 'row' }, button('Effekt bearbeiten', () => colorfxDialog(entry, ids), 'small')));
+      else if (p.effect !== 'rainbow' && p.effect !== 'steps') parts.push(effectColors(ids, p));
     }
     return parts;
   });
+}
+
+/** Wie viele Lichter ein Effekt auf diesen Geräten durchläuft (LED-Bars zählen je Segment). */
+function segmentCount(ids) {
+  return ids.map(device).filter((d) => d && hasColor(d))
+    .reduce((sum, d) => sum + new Set(d.channels.filter((c) => COLOR_CHANNELS.includes(c.type)).map((c) => c.head || 0)).size, 0);
+}
+
+/** RGB einer Lichtfarbe für die Vorschau. */
+function colorRgb(c) {
+  const css = colorCss(c);
+  if (css.startsWith('#')) return [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16));
+  return css.slice(4, -1).split(',').map(Number);
+}
+
+/** Wie step_colors im Controller: Farbe an einer Stelle der Runde als [von, nach, Anteil]. */
+function stepAt(steps, phase) {
+  const total = steps.reduce((sum, st) => sum + st.hold + st.fade, 0);
+  let pos = (((phase % 1) + 1) % 1) * total;
+  for (let i = 0; i < steps.length; i++) {
+    const st = steps[i];
+    if (pos < st.hold) return [st.color, st.color, 0];
+    pos -= st.hold;
+    if (pos < st.fade) return [st.color, steps[(i + 1) % steps.length].color, pos / st.fade];
+    pos -= st.fade;
+  }
+  return [steps[0].color, steps[0].color, 0];
+}
+
+const DIRECTIONS = [['forward', 'Vorwärts'], ['backward', 'Rückwärts'], ['bounce', 'Hin und her']];
+
+function segmentedChoice(options, value, onchange) {
+  return h('div', { class: 'segmented', role: 'group' }, options.map(([v, label]) =>
+    h('button', { type: 'button', class: v === value ? 'active' : '', 'aria-pressed': v === value, onclick: () => onchange(v) }, label)));
+}
+
+/** Vorlagen für den Baukasten; n = Anzahl der Lichter, c und d = die gewählten Farben. */
+const FX_TEMPLATES = [
+  ['Lauflicht', 'Ein Licht wandert über alle', (n, c) => ({
+    steps: [{ color: c, hold: 1, fade: 0 }, { color: {}, hold: Math.max(1, n - 1), fade: 0 }], spread: 1, direction: 'forward' })],
+  ['Hin und her', 'Ein Licht läuft hin und zurück', (n, c) => ({
+    steps: [{ color: c, hold: 1, fade: 0 }, { color: {}, hold: Math.max(1, n - 1), fade: 0 }], spread: 1, direction: 'bounce' })],
+  ['Mit Schweif', 'Lauflicht, das weich nachglüht', (n, c) => ({
+    steps: [{ color: c, hold: 0.5, fade: 1.5 }, { color: {}, hold: Math.max(0.5, n - 2), fade: 0 }], spread: 1, direction: 'forward' })],
+  ['Zwei Farben', 'Zwei Lichter jagen sich', (n, c, d) => ({
+    steps: [{ color: c, hold: 1, fade: 0 }, { color: {}, hold: Math.max(0.5, n / 2 - 1), fade: 0 },
+      { color: d, hold: 1, fade: 0 }, { color: {}, hold: Math.max(0.5, n / 2 - 1), fade: 0 }], spread: 1, direction: 'forward' })],
+  ['Blinken', 'Alle gleichzeitig an und aus', (n, c) => ({
+    steps: [{ color: c, hold: 0.5, fade: 0 }, { color: {}, hold: 0.5, fade: 0 }], spread: 0, direction: 'forward' })],
+  ['Farbwelle', 'Farben fließen weich durch', (n, c, d) => ({
+    steps: [{ color: c, hold: 0.5, fade: 1.5 }, { color: d, hold: 0.5, fade: 1.5 }], spread: 1, direction: 'forward' })],
+];
+
+const LENGTH = [0.05, 30]; // Länge eines Schritts: Regler logarithmisch
+const toLength = (v) => round(LENGTH[0] * (LENGTH[1] / LENGTH[0]) ** (v / 100), 2);
+const fromLength = (s) => Math.round((100 * Math.log(Math.max(LENGTH[0], s) / LENGTH[0])) / Math.log(LENGTH[1] / LENGTH[0]));
+const seconds = (v) => (v < 1 ? `${Math.round(v * 100) / 100} s`.replace('.', ',') : duration(v));
+
+/** Baukasten: einen eigenen Farbeffekt zusammenstellen, mit Vorlagen und bewegter Vorschau. */
+function colorfxDialog(entry, ids) {
+  const draft = entry ? structuredCopy(entry) : {
+    name: '', spread: 1, direction: 'forward',
+    steps: [{ color: colorNamed('Rot'), hold: 1, fade: 0 }, { color: {}, hold: 3, fade: 0 }],
+  };
+  draft.spread = draft.spread ?? 0;
+  draft.direction = draft.direction || 'forward';
+  const count = Math.max(1, Math.min(48, segmentCount(ids) || ids.length || 8));
+  let sel = 0;
+  const body = h('div');
+  const dots = Array.from({ length: count }, () => h('i', { class: 'dot' }));
+  const preview = h('div', { class: 'fxpreview' }, dots);
+  const timeline = h('div', { class: 'timeline' });
+  const total = () => draft.steps.reduce((sum, st) => sum + Number(st.hold) + Number(st.fade), 0);
+  const info = h('div', { class: 'hint' });
+  const updateInfo = () => {
+    const lit = draft.spread > 0 && count > 1
+      ? ` · ${count} Lichter, ${draft.direction === 'bounce' ? 'hin und her' : draft.direction === 'backward' ? 'rückwärts' : 'vorwärts'}` : '';
+    info.textContent = `Eine Runde dauert ${seconds(total())}${lit}.`;
+  };
+  const drawTimeline = () => {
+    const sum = total() || 1;
+    timeline.replaceChildren(...draft.steps.map((st, i) => {
+      const next = draft.steps[(i + 1) % draft.steps.length];
+      const part = h('button', { type: 'button', class: 'seg' + (i === sel ? ' on' : ''), title: `Schritt ${i + 1}`,
+        onclick: () => { sel = i; draw(); } });
+      part.style.flexGrow = Math.max(0.02, (st.hold + st.fade) / sum);
+      const a = colorCss(st.color);
+      const b = colorCss(next.color);
+      const holdPart = (st.hold / ((st.hold + st.fade) || 1)) * 100;
+      part.style.background = st.fade ? `linear-gradient(90deg, ${a} ${holdPart}%, ${b} 100%)` : a;
+      part.append(h('span', {}, i + 1));
+      return part;
+    }));
+    updateInfo();
+  };
+  const applyTemplate = (make) => {
+    const colors = draft.steps.map((st) => st.color).filter((c) => !sameColor(c, {}));
+    const c = colors[0] || colorNamed('Rot');
+    const d = colors.find((x) => !sameColor(x, c)) || colorNamed('Blau');
+    Object.assign(draft, make(count, c, d));
+    sel = 0;
+    draw();
+  };
+  const draw = () => {
+    sel = Math.min(sel, draft.steps.length - 1);
+    const st = draft.steps[sel];
+    const custom = !STEP_COLORS.some(([, , v]) => sameColor(v, st.color));
+    drawTimeline();
+    body.replaceChildren(
+      field('Name', textInput(draft, 'name', { placeholder: 'z. B. Lauflicht rot' })),
+      h('h2', {}, 'Vorlage'),
+      h('div', { class: 'templates' }, FX_TEMPLATES.map(([label, title, make]) =>
+        h('button', { type: 'button', class: 'small', title, onclick: () => applyTemplate(make) }, label))),
+      h('h2', {}, 'Vorschau'),
+      preview,
+      hint(count > 1 ? `So läuft es über deine ${count} Lichter.` : 'So sieht es aus.'),
+      count > 1 ? field('Richtung', segmentedChoice(DIRECTIONS, draft.direction, (v) => { draft.direction = v; draw(); })) : null,
+      count > 1 ? slider('Verteilung', { min: 0, max: 100, step: 5, format: (v) => (Number(v) === 0 ? 'alle gleich' : v + ' %') },
+        () => Math.round(draft.spread * 100), (v) => { draft.spread = v / 100; updateInfo(); }, null) : null,
+      count > 1 ? hint('Verteilung 100 % lässt den Effekt einmal über alle Lichter laufen, „alle gleich“ zeigt überall dasselbe.') : null,
+      h('h2', {}, 'Schritte'),
+      hint('Jeder Abschnitt ist ein Schritt, seine Breite ist seine Dauer. Tippe einen an, um ihn zu ändern.'),
+      timeline,
+      info,
+      h('div', { class: 'card stepedit' },
+        h('div', { class: 'row' }, h('strong', { class: 'grow' }, `Schritt ${sel + 1} von ${draft.steps.length}`),
+          h('span', { class: 'moves' },
+            h('button', { type: 'button', class: 'small', disabled: sel === 0, 'aria-label': 'nach vorn', title: 'nach vorn',
+              onclick: () => { [draft.steps[sel - 1], draft.steps[sel]] = [draft.steps[sel], draft.steps[sel - 1]]; sel -= 1; draw(); } }, '←'),
+            h('button', { type: 'button', class: 'small', disabled: sel === draft.steps.length - 1, 'aria-label': 'nach hinten', title: 'nach hinten',
+              onclick: () => { [draft.steps[sel + 1], draft.steps[sel]] = [draft.steps[sel], draft.steps[sel + 1]]; sel += 1; draw(); } }, '→'),
+            h('button', { type: 'button', class: 'small', disabled: draft.steps.length >= 32, title: 'Schritt verdoppeln',
+              onclick: () => { draft.steps.splice(sel + 1, 0, structuredCopy(st)); sel += 1; draw(); } }, 'Verdoppeln'),
+            h('button', { type: 'button', class: 'small', disabled: draft.steps.length === 1, 'aria-label': 'Schritt löschen', title: 'Schritt löschen',
+              onclick: () => { draft.steps.splice(sel, 1); draw(); } }, '✕'))),
+        h('div', { class: 'swatches small' }, STEP_COLORS.map(([name, css, value]) =>
+          swatch(name, css, sameColor(st.color, value), () => { st.color = value; draw(); })),
+        h('label', { class: 'swatch custom' + (custom ? ' on' : ''), title: 'Eigene Farbe wählen' },
+          h('input', { type: 'color', value: custom ? colorCss(st.color) : '#ff8800', 'aria-label': 'Eigene Farbe',
+            onchange: (e) => { st.color = hexColor(e.target.value); draw(); } }),
+          h('span', { class: 'label' }, 'Eigene'))),
+        slider('Dauer', { min: 0, max: 100, format: (v) => seconds(toLength(v)) }, () => fromLength(st.hold + st.fade),
+          (v) => {
+            const length = toLength(v);
+            const soft = st.fade > 0 ? st.fade / (st.hold + st.fade) : 0;
+            st.fade = round(length * soft, 2);
+            st.hold = round(length - st.fade, 2);
+            drawTimeline();
+          }, null),
+        field('Zum nächsten', segmentedChoice([['hard', 'hart umschalten'], ['soft', 'weich überblenden']], st.fade > 0 ? 'soft' : 'hard', (v) => {
+          const length = st.hold + st.fade;
+          st.fade = v === 'soft' ? round(length * 0.75, 2) : 0;
+          st.hold = round(length - st.fade, 2);
+          draw();
+        })),
+        st.fade > 0 ? slider('Davon blenden', { min: 5, max: 100, step: 5, format: (v) => v + ' %' },
+          () => Math.round((st.fade / (st.hold + st.fade)) * 100), (v) => {
+            const length = st.hold + st.fade;
+            st.fade = round((length * v) / 100, 2);
+            st.hold = round(length - st.fade, 2);
+            drawTimeline();
+          }, null) : null),
+      h('div', { class: 'row' }, button('+ Schritt', () => {
+        if (draft.steps.length >= 32) return;
+        draft.steps.splice(sel + 1, 0, { color: colorNamed('Kaltweiß'), hold: st.hold + st.fade, fade: 0 });
+        sel += 1;
+        draw();
+      })));
+  };
+  draw();
+  const start = performance.now();
+  const animate = () => {
+    if (!$('#dialog').open || !preview.isConnected) return;
+    const length = total();
+    if (length > 0) {
+      const t = (performance.now() - start) / 1000 / length;
+      const mirrored = draft.direction === 'backward' || (draft.direction === 'bounce' && Math.floor(t) % 2 === 1);
+      dots.forEach((dot, n) => {
+        const i = mirrored ? count - 1 - n : n;
+        const [a, b, f] = stepAt(draft.steps, t - (draft.spread * i) / count);
+        const ca = colorRgb(a);
+        const cb = colorRgb(b);
+        const rgb = ca.map((x, k) => Math.round(x + (cb[k] - x) * f));
+        dot.style.background = `rgb(${rgb.join(',')})`;
+        dot.style.boxShadow = rgb.some((x) => x > 30) ? `0 0 10px rgba(${rgb.join(',')},.7)` : 'none';
+      });
+    }
+    requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+  const save = async (startNow) => {
+    const steps = draft.steps.map((x) => ({ color: x.color, hold: Number(x.hold), fade: Number(x.fade) }));
+    const result = await act('colorfx.save', { colorfx: { id: draft.id, name: draft.name, steps, spread: draft.spread, direction: draft.direction } });
+    if (!result) return;
+    const saved = S.colorfx.find((e) => e.id === result.id) || { id: result.id, name: draft.name, steps, spread: draft.spread, direction: draft.direction };
+    const run = fxRun('color', ids);
+    const p = runProgram(run);
+    if (startNow || (p && p.effect === 'steps' && p.custom === saved.id)) await startFx('color', ids, customFx(saved), run);
+    closeDialog();
+  };
+  openDialog(entry ? 'Eigenen Effekt ändern' : 'Eigener Farbeffekt', [body], [
+    entry ? confirmButton('Löschen', () => submit('colorfx.delete', { id: entry.id })) : null,
+    button('Speichern', () => save(false)),
+    button('Speichern & Start', () => save(true), 'primary'),
+  ].filter(Boolean));
 }
 
 function effectColors(ids, p) {
@@ -1347,7 +1602,7 @@ function describe(p) {
     const total = p.steps.reduce((sum, s) => sum + s.hold + s.fade, 0);
     return `${p.steps.length} ${p.steps.length === 1 ? 'Stimmung' : 'Stimmungen'} · eine Runde ${duration(total)}`;
   }
-  if (p.kind === 'effect') return `${EFFECTS[p.effect]} · ${p.devices.length} Geräte · ${duration(p.period)}`;
+  if (p.kind === 'effect') return `${fxName(p)} · ${p.devices.length} Geräte · ${duration(p.period)}`;
   return `${SHAPES[p.shape]} · ${p.devices.length} Moving Heads · ${duration(p.period)}`;
 }
 
@@ -1464,6 +1719,7 @@ function effectForm(p, draw) {
     formSlider('Dauer', p, 'period', { min: 0.5, max: 120, step: 0.5, format: duration }),
     formSlider('Helligkeit', p, 'brightness', { format: percent }),
     formSlider('Versatz', p, 'spread', { min: 0, max: 1, step: 0.05, format: (v) => Math.round(v * 100) + ' %' }),
+    field('Richtung', select(DIRECTIONS, p.direction || 'forward', (v) => { p.direction = v; })),
     checkbox('Segmente einzeln ansteuern (LED-Bars, Moving Heads)', p.segments, (on) => { p.segments = on; }),
     ...(p.effect === 'rainbow' ? [] : [
       h('h2', {}, 'Farben (antippen entfernt)'),
@@ -1642,7 +1898,8 @@ function viewSetup() {
       conflicts.length ? h('div', { class: 'card warning' }, 'Adressbereiche überschneiden sich: ' + conflicts.join(', ')
         + '. Das ist nur richtig, wenn diese Geräte immer dasselbe tun sollen.') : null,
       [...S.devices].sort((a, b) => a.address - b.address).map(deviceCard),
-      h('div', { class: 'row' }, button('+ Gerät hinzufügen', () => deviceDialog(null), 'primary'))),
+      h('div', { class: 'row' }, button('+ Gerät hinzufügen', () => deviceDialog(null), 'primary'),
+        button('Neues Rig …', rigDialog))),
     h('section', { class: 'sec' },
       h('h2', {}, 'Gruppen'),
       hint('Gruppen erscheinen unter „Licht“ als Kacheln. Ein Gerät darf in mehreren Gruppen sein.'),
@@ -1693,6 +1950,91 @@ function defaultGroup(kind) {
   if (kind === 'hazer') return '';
   const g = S.groups.find((x) => x.devices.some((id) => (device(id) || {}).kind === kind));
   return g ? g.id : 'new';
+}
+
+const channelCount = (n) => `${n} ${n === 1 ? 'Kanal' : 'Kanäle'}`;
+
+/** Adressen wie auf dem Server: der Reihe nach, mit tidy auf glatten Zehnern (1, 11, 21 …). */
+function rigPlan(rows, tidy) {
+  const plan = [];
+  let address = 1;
+  for (const row of rows) {
+    const profile = profileById(row.profile);
+    const mode = profile && (profile.modes.find((m) => m.name === row.mode) || profile.modes[0]);
+    const count = Math.max(0, Math.min(128, Math.round(Number(row.count) || 0)));
+    if (!mode || !count) continue;
+    const size = mode.channels.length;
+    let first = 0;
+    let last = 0;
+    for (let i = 0; i < count; i++) {
+      if (tidy && address > 1) address = Math.floor((address - 2) / 10 + 1) * 10 + 1;
+      if (!i) first = address;
+      last = address;
+      address += size;
+    }
+    plan.push({ profile, mode, count, first, last, end: address - 1 });
+  }
+  return plan;
+}
+
+/** Neues Rig: Geräte und Anzahl wählen, Adressen werden vergeben, der Rest fängt neu an. */
+function rigDialog() {
+  const order = ['par', 'bar', 'movinghead', 'hazer', 'other'];
+  const rank = (p) => (order.includes(p.type) ? order.indexOf(p.type) : order.length);
+  const rows = [...S.profiles].sort((a, b) => rank(a) - rank(b)).map((p) => {
+    const used = S.devices.filter((d) => d.profile === p.id);
+    return { profile: p.id, mode: used.length ? used[0].mode : p.modes[0].name, count: used.length };
+  });
+  const draft = { tidy: true };
+  const body = h('div');
+  const summary = h('div');
+  const updateSummary = () => {
+    const plan = rigPlan(rows, draft.tidy);
+    const end = plan.length ? plan[plan.length - 1].end : 0;
+    const total = plan.reduce((sum, x) => sum + x.count, 0);
+    summary.replaceChildren(
+      plan.length ? h('div', { class: 'card' }, plan.map((x) => h('div', { class: 'hint' },
+        `${x.count} × ${x.profile.name} (${channelCount(x.mode.channels.length)}): Adresse ${x.first}`
+        + (x.count > 1 ? ` bis ${x.last}` : '')))) : hint('Noch keine Geräte gewählt.'),
+      end > 512 ? h('div', { class: 'card warning' }, `Das sind ${end} Kanäle, ein DMX-Anschluss hat nur 512. Weniger Geräte wählen, einen kleineren Modus nehmen oder glatte Adressen ausschalten.`)
+        : total ? hint(`${total} ${total === 1 ? 'Gerät' : 'Geräte'}, belegt Kanal 1 bis ${end}.`) : null);
+  };
+  const draw = () => {
+    body.replaceChildren(
+      hint('Wähle, welche Geräte du benutzt und wie viele davon. Die Adressen werden der Reihe nach vergeben, Gruppen und Beispiel-Stimmungen entstehen von selbst.'),
+      ...rows.map((row) => {
+        const profile = profileById(row.profile);
+        const count = numberInput(row, 'count', 0, 128);
+        count.addEventListener('input', updateSummary);
+        return h('div', { class: 'card rigrow' + (Number(row.count) > 0 ? ' on' : '') },
+          h('div', { class: 'grow' },
+            h('div', { class: 'title' }, `${profile.manufacturer} ${profile.name}`),
+            h('div', { class: 'hint' }, KINDS[profile.type] || 'Gerät'),
+            profile.modes.length > 1
+              ? select(profile.modes.map((m) => [m.name, `${m.name} (${channelCount(m.channels.length)})`]), row.mode,
+                (v) => { row.mode = v; updateSummary(); })
+              : h('div', { class: 'hint' }, channelCount(profile.modes[0].channels.length))),
+          h('label', { class: 'count' }, h('span', {}, 'Anzahl'), count));
+      }),
+      checkbox('Glatte Adressen (1, 11, 21 …), leichter am Gerät einzustellen', draft.tidy,
+        (on) => { draft.tidy = on; updateSummary(); }),
+      summary,
+      h('div', { class: 'card warning' }, 'Ein neues Rig ersetzt Geräte, Gruppen, Stimmungen, Abläufe, Zeitplan und Raum. '
+        + 'Anschluss-Einstellungen und eigene Farbeffekte bleiben. Die bisherige Konfiguration wird vorher gesichert.'),
+      hint('Ein Gerät, das hier fehlt, legst du zuerst unter „Geräteprofile“ an oder importierst es.'));
+    updateSummary();
+  };
+  draw();
+  openDialog('Neues Rig', [body], [
+    confirmButton('Neues Rig starten', async () => {
+      const devices = rows.filter((r) => Number(r.count) > 0)
+        .map((r) => ({ profile: r.profile, mode: r.mode, count: Number(r.count) }));
+      const result = await act('rig.new', { devices, tidy: draft.tidy });
+      if (!result) return;
+      closeDialog();
+      toast(`Neues Rig mit ${result.devices} Geräten. Die alte Konfiguration liegt als ${result.backup} im Ordner data.`);
+    }),
+  ]);
 }
 
 function deviceDialog(d) {
