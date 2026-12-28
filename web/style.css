@@ -361,3 +361,7 @@ button.active { outline: 2px solid var(--accent, #3b6cff); }
 .stepedit .swatches.small { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); margin: 10px 0 6px; }
 .stepedit .segmented button { padding: 8px 10px; }
 .stepedit .swatches.small .label { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Farbbereich (z. B. Innen/Außen) über den Farben */
+.zones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.zones .label { font-size: 13.5px; color: var(--dim); }

@@ -135,6 +135,11 @@ def validate_profile(data):
         "type": type_ if type_ in DEVICE_TYPES else "other",
         "modes": modes,
     }
+    # Namen der Farbbereiche (head 0, 1, ...), z. B. Innen und Außen bei einem Moving Head
+    zones = data.get("zones")
+    if isinstance(zones, list) and zones:
+        profile["zones"] = [str(z).strip()[:30] or "Bereich %d" % (i + 1)
+                            for i, z in enumerate(zones[:32])]
     for key, fallback in (("panRange", 540), ("tiltRange", 270)):
         if profile["type"] == "movinghead" or data.get(key):
             profile[key] = to_int(data.get(key), 1, 1440, fallback) or fallback

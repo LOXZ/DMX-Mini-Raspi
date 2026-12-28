@@ -234,7 +234,8 @@ class Engine:
             self._release([m.id for m in models])
             for m in models:
                 values = self.values[m.id]
-                self._cancel_fades(m, [k for h in m.heads.values() for k in h.values()])
+                self._cancel_fades(m, [k for h, keys in m.heads.items() if head is None or h == head
+                                       for k in keys.values()])
                 m.set_color(values, color, head)
                 lit = any(color.get(k) for k in ("r", "g", "b", "w", "a", "uv"))
                 if lit and m.heads and m.level(values) == 0:

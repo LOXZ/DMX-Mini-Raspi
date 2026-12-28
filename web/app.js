@@ -748,32 +748,59 @@ function brightness(ids) {
       button(label, () => act('level', { devices: ids, level }), 'small'))));
 }
 
+const colorZone = {}; // gewählter Farbbereich je Auswahl, null = ganzer Kopf
+
+/** Farbbereiche, die alle gewählten Farbgeräte gemeinsam haben (z. B. Innen und Außen). */
+function zonesOf(chosen) {
+  const lit = chosen.filter(hasColor);
+  let common = null;
+  for (const d of lit) {
+    const zones = (profileById(d.profile) || {}).zones;
+    const heads = [...new Set(d.channels.filter((c) => COLOR_CHANNELS.includes(c.type)).map((c) => c.head || 0))].sort((a, b) => a - b);
+    if (!zones || heads.length < 2) return null;
+    const list = heads.map((head) => ({ head, label: zones[head] || `Bereich ${head + 1}` }));
+    if (common && JSON.stringify(common) !== JSON.stringify(list)) return null;
+    common = list;
+  }
+  return common;
+}
+
 function palette(ids, chosen) {
   const key = selKey();
-  return reactive(() => (touchedBy('color', ids) ? 'fx' : 'static:' + (lastColor[key] || '')), (local) => {
+  const zones = zonesOf(chosen);
+  const zone = () => (zones && zones.some((z) => z.head === colorZone[key]) ? colorZone[key] : null);
+  const memo = () => key + (zone() === null ? '' : ':zone' + zone());
+  return reactive(() => (touchedBy('color', ids) ? 'fx' : 'static:' + (lastColor[memo()] || '')) + '|' + zone(), (local) => {
     const effect = touchedBy('color', ids);
-    const swatches = COLORS.map(([name, css, value]) => swatch(name, css, !effect && lastColor[key] === name, () => {
-      lastColor[key] = name;
-      act('color', { devices: ids, color: value });
+    const head = zone();
+    const target = head === null ? {} : { head };
+    const swatches = COLORS.map(([name, css, value]) => swatch(name, css, !effect && lastColor[memo()] === name, () => {
+      lastColor[memo()] = name;
+      act('color', { devices: ids, color: value, ...target });
       runUpdaters();
     }));
     const picker = h('input', {
-      type: 'color', value: lastColor[key + ':custom'] || '#ff8800', 'aria-label': 'Eigene Farbe',
-      oninput: (e) => send('color', 'color', { devices: ids, color: hexColor(e.target.value) }),
-      onchange: (e) => { lastColor[key] = 'custom'; lastColor[key + ':custom'] = e.target.value; },
+      type: 'color', value: lastColor[memo() + ':custom'] || '#ff8800', 'aria-label': 'Eigene Farbe',
+      oninput: (e) => send('color', 'color', { devices: ids, color: hexColor(e.target.value), ...target }),
+      onchange: (e) => { lastColor[memo()] = 'custom'; lastColor[memo() + ':custom'] = e.target.value; },
     });
-    const custom = h('label', { class: 'swatch custom' + (!effect && lastColor[key] === 'custom' ? ' on' : ''), title: 'Eigene Farbe wählen' },
+    const custom = h('label', { class: 'swatch custom' + (!effect && lastColor[memo()] === 'custom' ? ' on' : ''), title: 'Eigene Farbe wählen' },
       picker, h('span', { class: 'label' }, 'Eigene'));
-    return [h('div', { class: 'swatches' }, swatches, custom), whiteExtras(ids, chosen, local)];
+    const chooser = zones ? h('div', { class: 'zones' },
+      h('span', { class: 'label' }, 'Bereich'),
+      segmentedChoice([['all', 'Ganzer Kopf'], ...zones.map((z) => [String(z.head), z.label])], head === null ? 'all' : String(head),
+        (v) => { colorZone[key] = v === 'all' ? null : Number(v); runUpdaters(); })) : null;
+    return [chooser, h('div', { class: 'swatches' }, swatches, custom), whiteExtras(ids, chosen, local, head)];
   });
 }
 
 /** Weiß, Amber und UV einzeln, wenn die Geräte solche Kanäle haben. */
-function whiteExtras(ids, chosen, list) {
+function whiteExtras(ids, chosen, list, head = null) {
   const extras = [['white', 'Weiß'], ['amber', 'Amber'], ['uv', 'UV']].map(([type, label]) => {
-    const owner = chosen.find((d) => hasType(d, type));
+    const fits = (c) => c.type === type && (head === null || (c.head || 0) === head);
+    const owner = chosen.find((d) => d.channels.some(fits));
     if (!owner) return null;
-    const keys = [...new Set(chosen.flatMap((d) => d.channels.filter((c) => c.type === type).map((c) => c.key)))];
+    const keys = [...new Set(chosen.flatMap((d) => d.channels.filter(fits).map((c) => c.key)))];
     return slider(label, { format: percent }, () => valuesOf(owner.id)[keys.find((k) => k in valuesOf(owner.id))],
       (v) => keys.forEach((k) => send('ch' + k, 'channel', { devices: ids, key: k, value: v })), list);
   }).filter(Boolean);
