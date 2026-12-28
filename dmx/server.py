@@ -152,6 +152,7 @@ class App:
             if not model or not model.heads:
                 continue
             values = dict(model.defaults(), **saved)
+            model.scale_zones(values)
             if not any(model.types[k] == "dimmer" for k in model.dimmers):
                 for keys in model.heads.values():
                     for key in keys.values():
@@ -202,7 +203,9 @@ class App:
                               None if head is None else to_int(head, 0, 255))
 
     def do_level(self, p):
-        self.engine.set_level(_ids(p), p.get("level"))
+        head = p.get("head")
+        self.engine.set_level(_ids(p), p.get("level"),
+                              head if isinstance(head, int) and not isinstance(head, bool) else None)
 
     def do_channel(self, p):
         self.engine.set_channel(_ids(p), str(p.get("key")), p.get("value"))

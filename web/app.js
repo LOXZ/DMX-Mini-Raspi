@@ -774,7 +774,7 @@ function palette(ids, chosen) {
     const effect = touchedBy('color', ids);
     const head = zone();
     const target = head === null ? {} : { head };
-    const swatches = COLORS.map(([name, css, value]) => swatch(name, css, !effect && lastColor[memo()] === name, () => {
+    const swatches = [['Schwarz', '#000000', {}], ...COLORS].map(([name, css, value]) => swatch(name, css, !effect && lastColor[memo()] === name, () => {
       lastColor[memo()] = name;
       act('color', { devices: ids, color: value, ...target });
       runUpdaters();
@@ -790,7 +790,13 @@ function palette(ids, chosen) {
       h('span', { class: 'label' }, 'Bereich'),
       segmentedChoice([['all', 'Ganzer Kopf'], ...zones.map((z) => [String(z.head), z.label])], head === null ? 'all' : String(head),
         (v) => { colorZone[key] = v === 'all' ? null : Number(v); runUpdaters(); })) : null;
-    return [chooser, h('div', { class: 'swatches' }, swatches, custom), whiteExtras(ids, chosen, local, head)];
+    let zoneLevel = null;
+    if (head !== null) {
+      const owner = chosen.find((d) => hasColor(d) && (profileById(d.profile) || {}).zones);
+      zoneLevel = slider('Helligkeit', { format: percent }, () => valuesOf(owner.id)['zl' + head] ?? 255,
+        (v) => send('zl' + head, 'level', { devices: ids, level: v, head }), local);
+    }
+    return [chooser, zoneLevel, h('div', { class: 'swatches' }, swatches, custom), whiteExtras(ids, chosen, local, head)];
   });
 }
 
