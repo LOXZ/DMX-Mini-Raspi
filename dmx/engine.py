@@ -45,6 +45,8 @@ class Model:
                 setattr(self, type_, key)
             elif type_ == "pt_speed":
                 self.speed.append((key, ch.get("fast", 0)))
+        # Eigene Helligkeit je Farbbereich, wenn das Gerät mehrere hat (z. B. innen und außen)
+        self.zone_levels = {h: "zl%d" % h for h in self.heads} if len(self.heads) > 1 else {}
         self.dimmers = self._of("dimmer", "dimmer_fine")
         self.macros = self._of("color_macro", "effect")
         self.haze = self._of("haze")
@@ -55,7 +57,17 @@ class Model:
     def defaults(self):
         values = {k: c.get("default", 0) for k, c in zip(self.keys, self.channels)}
         values["vdim"] = 255
+        for key in self.zone_levels.values():
+            values[key] = 255
         return values
+
+    def scale_zones(self, values):
+        """Farbkanäle jedes Bereichs mit seiner eigenen Helligkeit verrechnen."""
+        for head, zkey in self.zone_levels.items():
+            scale = values.get(zkey, 255) / 255
+            if scale < 1:
+                for key in self.heads[head].values():
+                    values[key] *= scale
 
     def level(self, values):
         dim = [k for k in self.dimmers if self.types[k] == "dimmer"]
@@ -234,7 +246,8 @@ class Engine:
             self._release([m.id for m in models])
             for m in models:
                 values = self.values[m.id]
-                self._cancel_fades(m, [k for h in m.heads.values() for k in h.values()])
+                self._cancel_fades(m, [k for h, keys in m.heads.items() if head is None or h == head
+                                       for k in keys.values()])
                 m.set_color(values, color, head)
                 lit = any(color.get(k) for k in ("r", "g", "b", "w", "a", "uv"))
                 if lit and m.heads and m.level(values) == 0:
@@ -243,9 +256,19 @@ class Engine:
             self.scene = None
             self.dirty = True
 
-    def set_level(self, ids, level):
+    def set_level(self, ids, level, head=None):
         with self.lock:
             models = self._lights(ids)
+            if head is not None:
+                # nur die Helligkeit eines Farbbereichs (z. B. innen), der Dimmer bleibt
+                for m in models:
+                    key = m.zone_levels.get(head)
+                    if key:
+                        self._cancel_fades(m, [key])
+                        self.values[m.id][key] = to_int(level, 0, 255)
+                self.scene = None
+                self.dirty = True
+                return
             # Effekte laufen mit der neuen Helligkeit weiter, Szenenfolgen geben das Gerät frei
             self._release([m.id for m in models], ("chase",))
             for m in models:
@@ -452,7 +475,8 @@ class Engine:
         for key, goal in target.items():
             if key in handled or key not in values:
                 continue
-            if fade > 0 and (key == "vdim" or model.types[key] in FADE_TYPES):
+            if fade > 0 and (key == "vdim" or key in model.zone_levels.values()
+                             or model.types.get(key) in FADE_TYPES):
                 fades[key] = (values[key], goal, now, fade)
             else:
                 fades.pop(key, None)
@@ -469,7 +493,9 @@ class Engine:
             # Eine Stimmung bringt ihre eigene Bewegung mit (oder keine)
             self._release([m.id for m in models if m.pan or m.tilt], ("move",))
             for m in models:
-                self._apply(m, scene["values"][m.id],
+                # ältere Stimmungen kennen keine Bereichshelligkeit: dann volle Helligkeit
+                target = dict({k: 255 for k in m.zone_levels.values()}, **scene["values"][m.id])
+                self._apply(m, target,
                             scene.get("fade", 0) if fade is None else fade, now)
             self._start_scene_fx(scene)
             self.scene = scene_id
@@ -769,6 +795,7 @@ class Engine:
                 for key in model.haze:
                     values[key] = haze
             else:
+                model.scale_zones(values)
                 factor = master
                 if "white" in flash or self.identifying.get(dev_id, 0) > now:
                     model.set_color(values, WHITE)

@@ -5,6 +5,10 @@
  "type": "movinghead",
  "panRange": 540,
  "tiltRange": 220,
+ "zones": [
+  "Innen",
+  "Außen"
+ ],
  "modes": [
   {
    "name": "19 Kanal",

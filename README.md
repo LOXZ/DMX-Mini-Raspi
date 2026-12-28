@@ -108,7 +108,12 @@ die Stimmungen und rechts das Bedienfeld für die gewählte Gruppe:
    Moving Heads oder Nebel. Unter „Nur einzelne Geräte einstellen“ geht es auch für einzelne Geräte.
 3. Für die gewählte Gruppe:
    - **Helligkeit** mit Regler oder Aus/25 %/50 %/Voll.
-   - **Farbe** antippen. Weiß, Amber und UV gibt es auch einzeln.
+   - **Farbe** antippen. Weiß, Amber und UV gibt es auch einzeln. Bei den Moving Heads (Modus
+     19 Kanäle) wählt **Bereich** über den Farben, ob die Farbe auf den ganzen Kopf, nur auf den
+     inneren Kegel (LED 1) oder nur auf den äußeren Ring (LED 2) geht. So bekommen innen und außen
+     verschiedene Farben und mit dem Regler darunter auch eine eigene Helligkeit. Mit **Schwarz**
+     bleibt ein Bereich dunkel, zum Beispiel leuchtet dann nur der innere Kegel. Alles das lässt
+     sich als Stimmung speichern.
    - **Farbeffekt**: Regenbogen, Farbverlauf, Lauflicht oder Pulsieren, dazu Tempo, Verteilung
      (alle gleich oder als Welle) und die Farben im Effekt. „Aus“ hält die Farben an. Daneben
      stehen die eigenen Farbeffekte aus dem Baukasten (siehe unten).

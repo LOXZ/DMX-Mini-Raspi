@@ -315,6 +315,44 @@ class EngineTests(Base):
         self.step(1.25)  # doppeltes Tempo: die Stelle in der Runde bleibt, es geht schneller weiter
         self.assertEqual(self.channels(101, 3), [0, 0, 255])
 
+    def test_inner_and_outer_zone_of_the_moving_head(self):
+        self.assertEqual(self.library.get("stairville-sonicpulse-mh-wash-1208")["zones"],
+                         ["Innen", "Außen"])
+        self.engine.set_color([MH], {"b": 255})
+        self.engine.set_color([MH], {"r": 255}, head=1)  # nur außen (LED 2)
+        self.step()
+        inner, outer = self.channels(261, 4), self.channels(265, 4)
+        self.assertEqual(inner, [0, 0, 255, 0])
+        self.assertEqual(outer, [255, 0, 0, 0])
+        self.engine.set_color([MH], {"g": 255}, head=0)  # nur innen (LED 1)
+        self.step()
+        self.assertEqual(self.channels(261, 4), [0, 255, 0, 0])
+        self.assertEqual(self.channels(265, 4), [255, 0, 0, 0])
+
+    def test_brightness_and_black_per_zone(self):
+        self.engine.set_color([MH], {"r": 255, "w": 200})
+        self.engine.set_level([MH], 64, head=0)  # innen 25 %
+        self.step()
+        self.assertEqual(self.channels(261, 4), [64, 0, 0, 50])
+        self.assertEqual(self.channels(265, 4), [255, 0, 0, 200])
+        self.assertEqual(self.channels(256, 1), [255])  # Dimmer des Kopfs bleibt
+        self.scene("zwei", [MH])
+        self.engine.set_color([MH], {}, head=1)  # außen schwarz
+        self.engine.set_level([MH], 255, head=0)
+        self.step()
+        self.assertEqual(self.channels(261, 4), [255, 0, 0, 200])
+        self.assertEqual(self.channels(265, 4), [0, 0, 0, 0])
+        self.engine.recall_scene("zwei")
+        self.step()
+        self.assertEqual(self.channels(261, 4), [64, 0, 0, 50])
+        self.assertEqual(self.channels(265, 4), [255, 0, 0, 200])
+        # eine ältere Stimmung ohne Bereichshelligkeit bringt beide Bereiche wieder auf voll
+        self.store.show["scenes"][-1]["values"][MH] = {
+            k: v for k, v in self.store.show["scenes"][-1]["values"][MH].items() if not k.startswith("zl")}
+        self.engine.recall_scene("zwei")
+        self.step()
+        self.assertEqual(self.channels(261, 4), [255, 0, 0, 200])
+
     def test_direction_of_a_chase(self):
         pars = ["par%d" % i for i in range(1, 5)]
         steps = [{"color": {"r": 255}, "hold": 1, "fade": 0}, {"color": {}, "hold": 3, "fade": 0}]
